@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Add encrypted scores · STAR Toy</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f2fa;color:#261838;font:17px/1.5 system-ui}
+main{max-width:800px;margin:auto;padding:24px 16px}header,section{padding:clamp(16px,4vw,28px);border-radius:18px;margin-bottom:14px;background:white}
+header{background:#35185a;color:white}small{color:#ffcd56;font-weight:750;letter-spacing:.12em}
+h1,h2,p{margin:0 0 12px}h1{font: bold clamp(30px,6vw,46px)/1.1 Georgia;margin-top:12px}h2{font-size:21px}
+.row{display:flex;gap:12px;flex-wrap:wrap}label{flex:1 1 210px;background:#f5f2fa;padding:14px;border-radius:12px}
+input{width:100%;accent-color:#552098}strong,output{color:#56238b;font-size:22px}
+button{font:inherit;font-weight:650;padding:10px 16px;border:0;border-radius:10px;background:#522088;color:white;cursor:pointer}
+button.alt{color:#48197a;background:#efe7fa}summary{cursor:pointer;font-weight:650;color:#512486}details,p:last-child{margin:12px 0 0}
+#math,#work{overflow-wrap:anywhere}mark{background:#ffe198;padding:3px 6px;border-radius:5px}
+</style>
+<main>
+<header><small>STAR TOY &nbsp; / &nbsp; HOMOMORPHIC ENCRYPTION</small>
+<h1>Add two scores in secret</h1>
+<p>Two voters score one candidate. Can the counter add their scores using only encrypted numbers? Play all three roles to see what each one needs.</p>
+<p>Tiny numbers for learning only. All values are visible here. Use fictional scores.</p></header>
+<section><h2>1 · Voters encrypt</h2>
+<div class="row">
+<label>Voter A · score <output id="a" for="left"></output>
+<input id="left" type="range" min="0" max="5" value="2">
+Encrypted pair <strong id="one"></strong></label>
+<label>Voter B · score <output id="b" for="right"></output>
+<input id="right" type="range" min="0" max="5" value="3">
+Encrypted pair <strong id="two"></strong></label>
+</div>
+<p>Keep the scores fixed. Change B’s random input (nonce). What happens to the pair? Will the total change?</p>
+<div class="row"><button class="alt" id="change">Change B’s nonce</button><button class="alt" id="reset">Reset</button></div>
+<details><summary>How did we encrypt each score?</summary>
+<p>After every multiplication keep the remainder after dividing by 23. Write that as “mod 23”. The secret key is 3. The public key is 4³ mod 23 = 18.</p>
+<p>For score m and nonce r, send (4<sup>r</sup>, 4<sup>m</sup> × 18<sup>r</sup>) mod 23. The factor 18<sup>r</sup> masks the encoded score. This exercise cycles through fixed nonces so you can repeat it.</p>
+<p id="math"></p></details></section>
+<section><h2>2 · Counter multiplies</h2>
+<p>Multiply the first numbers together, then the second numbers. Keep each remainder after division by 23. The counter uses only the pairs.</p>
+<p id="product"></p>
+<button id="openTotal">Open the combined pair</button></section>
+<section id="answer" hidden aria-live="polite"><h2>3 · Trustee opens the total</h2>
+<p id="work"></p><p id="result"></p>
+<p><b>Why does multiplication add?</b> Each score is an exponent. Multiplying two powers of 4 joins their strings of factors. The masks multiply too, so the trustee can remove them together.</p>
+<p id="identity"></p>
+<details><summary>Why does one key remove both masks?</summary>
+<p>The first number in each pair is 4 raised to its nonce. Cubing it gives 18 raised to that nonce, since 4³ mod 23 = 18. Cubing the product therefore recovers the product of both masks. Neither individual score needs to be decrypted.</p>
+<p>The powers repeat after 11 steps. Two scores of 0–5 fit because the largest total is 10. A total of 11 would look like zero.</p></details>
+<p>Try 2 + 3, then 1 + 4 with the same nonces. Why is the combined pair identical? Now change B’s nonce and open again.</p></section>
+<noscript>Enable JavaScript to run this offline exercise.</noscript>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const mod = n => n % 23;
+function power(base, exponent) {
+  let value = 1;
+  for (let i = 0; i < exponent; i++) value = mod(value * base);
+  return value;
+}
+const codes = Array.from({length:11}, (_, n) => power(4, n));
+const nonces = [7, 8, 9, 10, 1, 2, 3, 4]; // avoid reuse and a zero combined exponent
+let index = 0;
+function encrypt(score, r) {
+  return [power(4,r), mod(codes[score] * power(18,r))];
+}
+function combine(x,y) {
+  return [mod(x[0]*y[0]), mod(x[1]*y[1])];
+}
+function decrypt([first,second]) {
+  const mask = power(first,3);
+  const inverse = power(mask,21);
+  const code = mod(second*inverse);
+  return {mask,inverse,code,total:codes.indexOf(code)};
+}
+function render() {
+  const a = Number(el('left').value), b = Number(el('right').value);
+  const r = nonces[index];
+  const x = encrypt(a,5), y = encrypt(b,r);
+  const [u,v] = combine(x,y);
+  el('answer').hidden = true;
+  el('openTotal').hidden = false;
+  el('a').value = a;
+  el('b').value = b;
+  el('one').textContent = '('+x.join(', ')+')';
+  el('two').textContent = '('+y.join(', ')+')';
+  el('math').textContent = `A uses nonce 5 and sends (12, ${codes[a]} × 3 mod 23). B uses nonce ${r} and sends (${y[0]}, ${codes[b]} × ${power(18,r)} mod 23).`;
+  el('product').textContent = `(${x[0]} × ${y[0]}, ${x[1]} × ${y[1]}) mod 23 = (${u}, ${v})`;
+  el('openTotal').onclick = () => {
+    const {mask,inverse,code,total} = decrypt([u,v]);
+    el('work').textContent = `The mask is ${u}³ mod 23 = ${mask}. Multiply by ${inverse} to undo it because ${mask} × ${inverse} mod 23 = 1. That leaves ${v} × ${inverse} mod 23 = ${code}. Count from exponent zero in ${codes.slice(0,total+1).join(' → ')}.`;
+    el('result').innerHTML = `<mark>Total = ${total}</mark> because 4<sup>${total}</sup> mod 23 = ${code}.`;
+    el('identity').innerHTML = `4<sup>${a}</sup> × 4<sup>${b}</sup> = 4<sup>${a} + ${b}</sup> = 4<sup>${total}</sup>`;
+    el('answer').hidden = false;
+    el('openTotal').hidden = true;
+    el('answer').scrollIntoView({block:'nearest'});
+  };
+}
+el('left').oninput = el('right').oninput = render;
+el('change').onclick = () => { index = (index+1)%nonces.length; render(); };
+el('reset').onclick = () => { index=0; el('left').value=2; el('right').value=3; render(); };
+render();
+</script>
+</html>

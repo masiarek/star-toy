@@ -8,6 +8,13 @@ A toy for learning homomorphic vote counting: a STAR election in which every sco
 
 The specification is [index.html](index.html) (Revision 3). [revision-2.html](revision-2.html) and [SPEC.md](SPEC.md) (draft 1) are kept as history.
 
+## Start with homomorphic encryption
+
+Open [he.html](he.html) locally in a browser. On macOS run `open he.html`.
+No server or installation needed. Multiply the two encrypted pairs, open
+the total, then change only B’s nonce and predict what stays the same.
+The initial values match the hand check in section 4 of the specification.
+
 ## Try a two-minute runoff puzzle
 
 Can you tell who won if A scored 10 and B scored 11? Run the first command
