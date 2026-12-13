@@ -18,8 +18,8 @@ Codex and Claude Code review each other's pull requests. ChatGPT reviews the des
 1. **Own branch, one writer.** Work on a branch named `codex/<topic>` or `claude/<topic>`. Never edit a branch that another assistant is working on. Both assistants share one folder on the T7 drive, so switch branches only with a clean working tree.
 2. **Pull before you start, push before you stop.** ChatGPT sees only what is pushed.
 3. **Pull requests into `main`.** The other local assistant reviews; Adam merges. Never push directly to `main`.
-4. **Tests are the contract.** Run `python3.15 -m unittest` before every push; CI runs the same on Python 3.15. Never weaken a test to make it pass.
+4. **Tests are the contract.** Run `python3 -m unittest` (Python 3.15 on Adam's Mac) before every push. CI runs the tests on Python 3.11, the minimum, and 3.15, the newest. Never weaken a test to make it pass.
 5. **Reference records.** `expected/*.public.json` change only with Adam's explicit approval, and the pull request must say why.
 6. **Spec and code together.** A change to a requirement updates `index.html`, the code and the tests in the same pull request.
 7. **No real data.** Fixtures hold synthetic votes and toy keys only. The published toy keys are intentional: do not remove, rotate or redact them.
-8. **Standard library only.** Python 3.15 or newer, no third-party packages.
+8. **Standard library only.** No third-party packages. The code must run on Python 3.11 (the first with `tomllib`) and later; develop on 3.15. Raise the minimum only for a feature the toy needs, with Adam's OK.

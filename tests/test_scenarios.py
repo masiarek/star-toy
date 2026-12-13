@@ -68,9 +68,22 @@ class References(unittest.TestCase):
     def test_wrong_winner_assertion_exits_1(self):
         d = doc("S2.toml")
         d["expect"]["winner"] = "A"
-        run = run_election(validate(d))
+        run = run_election(validate(d, str(ROOT / "scenarios" / "S2.toml")))
         self.assertEqual(run.exit_code, 1)
-        self.assertEqual(canonical(run.record), canonical(run_file("S2.toml").record))
+        same = run_file("S2.toml")
+        self.assertEqual(canonical(run.record), canonical(same.record))
+        # Expectations belong to the harness: the lesson the learner reads does not change.
+        self.assertEqual(run.trace.render("full", True), same.trace.render("full", True))
+
+    def test_predict_stage_gives_nothing_away(self):
+        """Codex review 1: the ballots come first, then the question, and no answer before stage 10."""
+        for name in ("S2.toml", "S3.toml", "S9.toml"):
+            lesson = run_file(name).trace.render("full", True)
+            predict = lesson[lesson.index("== 01 Predict"):lesson.index("== 02 Configure")]
+            for word in ("winner", "Expected", "DECIDED", "totals", "Plain count"):
+                self.assertNotIn(word, predict, (name, word))
+            self.assertNotRegex(predict, r"\b[A-E] wins|finalists [A-E]")
+            self.assertLess(predict.index("intends"), predict.index("Predict before you read on"))
 
 
 class Slots(unittest.TestCase):
