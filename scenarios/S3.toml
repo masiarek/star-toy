@@ -1,0 +1,48 @@
+# TEACHING FIXTURE • synthetic data only
+# The private inputs below (keys, nonces, votes) are published on purpose:
+# with numbers this small anyone recomputes them in milliseconds. See SECURITY.md.
+version = 1
+id = "S3"
+title = "Reversal"
+lesson = "B has the highest score total. Who wins the runoff?"
+p = 2039
+q = 1019
+g = 4
+candidates = ["A","B","C","D"]
+mode = "pairwise"
+rule_check = false
+tie_policy = "toy-v1"
+trustee_count = 3
+trustees = [
+  {id="T1", x=211, expected_h=500},
+  {id="T2", x=457, expected_h=991},
+  {id="T3", x=890, expected_h=1716}
+]
+
+[[ballots]]
+label = "v1"
+scores = [5,4,0,1]
+nonces = [101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116]
+decision = "cast"
+
+[[ballots]]
+label = "v2"
+scores = [5,4,1,0]
+nonces = [117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132]
+decision = "cast"
+
+[[ballots]]
+label = "v3"
+scores = [0,5,5,0]
+nonces = [133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148]
+decision = "cast"
+
+[expect]
+counted = 3
+totals = [10,13,6,1]
+finalists = ["B","A"]
+runoff = [1,2,0]
+winner = "A"
+outcome = "DECIDED"
+opened = [4,2,0]
+public_audit = "CONSISTENT"

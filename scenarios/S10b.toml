@@ -1,0 +1,33 @@
+# TEACHING FIXTURE • synthetic data only
+# The private inputs below (keys, nonces, votes) are published on purpose:
+# with numbers this small anyone recomputes them in milliseconds. See SECURITY.md.
+version = 1
+id = "S10b"
+title = "Boundary: three-way tie"
+lesson = "Three candidates share the top score."
+p = 2039
+q = 1019
+g = 4
+candidates = ["A","B","C"]
+mode = "pairwise"
+rule_check = false
+tie_policy = "toy-v1"
+trustee_count = 3
+trustees = [
+  {id="T1", x=211, expected_h=500},
+  {id="T2", x=457, expected_h=991},
+  {id="T3", x=890, expected_h=1716}
+]
+
+[[ballots]]
+label = "v1"
+scores = [3,3,3]
+nonces = [101,102,103,104,105,106,107,108,109]
+decision = "cast"
+
+[expect]
+counted = 1
+totals = [3,3,3]
+outcome = "UNSUPPORTED_TIE"
+opened = [3,0,0]
+public_audit = "CONSISTENT"

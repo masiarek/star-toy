@@ -1,0 +1,49 @@
+# TEACHING FIXTURE • synthetic data only
+# The private inputs below (keys, nonces, votes) are published on purpose:
+# with numbers this small anyone recomputes them in milliseconds. See SECURITY.md.
+version = 1
+id = "S9"
+title = "Cutoff"
+lesson = "B and C tie for second. How is the second finalist chosen?"
+p = 2039
+q = 1019
+g = 4
+candidates = ["A","B","C"]
+mode = "pairwise"
+rule_check = false
+tie_policy = "toy-v1"
+trustee_count = 3
+trustees = [
+  {id="T1", x=211, expected_h=500},
+  {id="T2", x=457, expected_h=991},
+  {id="T3", x=890, expected_h=1716}
+]
+
+[[ballots]]
+label = "v1"
+scores = [5,3,2]
+nonces = [101,102,103,104,105,106,107,108,109]
+decision = "cast"
+
+[[ballots]]
+label = "v2"
+scores = [5,3,2]
+nonces = [110,111,112,113,114,115,116,117,118]
+decision = "cast"
+
+[[ballots]]
+label = "v3"
+scores = [5,0,2]
+nonces = [119,120,121,122,123,124,125,126,127]
+decision = "cast"
+
+[expect]
+counted = 3
+totals = [15,6,6]
+finalists = ["A","B"]
+runoff = [3,0,0]
+winner = "A"
+outcome = "DECIDED"
+opened = [3,4,0]
+tiebreaks = ["finalist-head-to-head"]
+public_audit = "CONSISTENT"

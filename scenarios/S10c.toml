@@ -1,0 +1,27 @@
+# TEACHING FIXTURE • synthetic data only
+# The private inputs below (keys, nonces, votes) are published on purpose:
+# with numbers this small anyone recomputes them in milliseconds. See SECURITY.md.
+version = 1
+id = "S10c"
+title = "Boundary: no ballots"
+lesson = "Nobody votes."
+p = 2039
+q = 1019
+g = 4
+candidates = ["A","B","C"]
+mode = "pairwise"
+rule_check = false
+tie_policy = "toy-v1"
+trustee_count = 3
+trustees = [
+  {id="T1", x=211, expected_h=500},
+  {id="T2", x=457, expected_h=991},
+  {id="T3", x=890, expected_h=1716}
+]
+ballots = []
+
+[expect]
+counted = 0
+outcome = "NO_BALLOTS"
+opened = [0,0,0]
+public_audit = "CONSISTENT"

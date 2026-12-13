@@ -1,0 +1,42 @@
+# TEACHING FIXTURE • synthetic data only
+# The private inputs below (keys, nonces, votes) are published on purpose:
+# with numbers this small anyone recomputes them in milliseconds. See SECURITY.md.
+version = 1
+id = "S10a"
+title = "Boundary: true tie"
+lesson = "Equal scores and an equal runoff. What does toy-v1 do?"
+p = 2039
+q = 1019
+g = 4
+candidates = ["A","B"]
+mode = "pairwise"
+rule_check = false
+tie_policy = "toy-v1"
+trustee_count = 3
+trustees = [
+  {id="T1", x=211, expected_h=500},
+  {id="T2", x=457, expected_h=991},
+  {id="T3", x=890, expected_h=1716}
+]
+
+[[ballots]]
+label = "v1"
+scores = [5,0]
+nonces = [101,102,103,104]
+decision = "cast"
+
+[[ballots]]
+label = "v2"
+scores = [0,5]
+nonces = [105,106,107,108]
+decision = "cast"
+
+[expect]
+counted = 2
+totals = [5,5]
+finalists = ["A","B"]
+runoff = [1,1,0]
+outcome = "UNRESOLVED_TIE"
+opened = [2,2,0]
+tiebreaks = ["runoff-score-total"]
+public_audit = "CONSISTENT"

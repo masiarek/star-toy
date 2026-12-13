@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STAR Toy | Functional specification</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Public+Sans:wght@500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+/* Same palette and type as ../star-tutorial/index.html: violet field, star gold, Public Sans + Source Serif 4 + JetBrains Mono */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121018);--ink:light-dark(#17141f,#ece8f4);--mute:light-dark(#5b5469,#aaa3ba);--vio:light-dark(#4a1d7d,#c3a8f5);--onvio:light-dark(#ffffff,#17141f);--field:light-dark(#3b1766,#23103f);--paper:light-dark(#ffffff,#1b1626);--tint:light-dark(#f3eefa,#1f1830);--rule:light-dark(#ddd5ea,#3a3150);--gold:#f2a900;--red:light-dark(#c4122f,#ff7a8a);--sans:"Public Sans",system-ui,sans-serif;--serif:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 var(--serif);overflow-x:clip}
+a{color:var(--vio);text-underline-offset:2px}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.hero{background:var(--field);color:#fff}
+.hero .in{max-width:1040px;margin:0 auto}
+.kicker{font:700 14px/1.3 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin:0 0 10px}
+.hero h1{font:800 clamp(32px,5vw,50px)/1.05 var(--sans);letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.meta{font:500 15px/1.4 var(--sans);color:#cfc2e8;margin:0 0 22px}
+.warn{background:#fff;color:#17141f;border-left:6px solid var(--gold);border-radius:8px;padding:12px 16px;font:15px/1.5 var(--sans);max-width:46em}
+.warn b{color:#c4122f}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+nav.toc .scroll{display:flex;gap:2px;max-width:1240px;margin:0 auto;padding:6px max(5vw,16px);white-space:nowrap;overflow-x:auto}
+nav.toc a{flex:none;font:600 14px/1 var(--sans);color:var(--ink);text-decoration:none;padding:11px 9px;border-radius:6px}
+nav.toc a:hover{background:var(--tint)}
+section{padding:clamp(34px,4.5vw,56px) max(5vw,16px) 0}
+section>*{max-width:760px;margin-left:auto;margin-right:auto}
+section>.wide{max-width:1100px}
+h2{font:700 clamp(24px,3vw,31px)/1.15 var(--sans);letter-spacing:-.015em;margin:0 0 16px;text-wrap:balance}
+h2 .num{color:var(--vio);margin-right:.35em}
+h3{font:700 19px/1.3 var(--sans);margin-top:28px;margin-bottom:8px}
+p{margin-top:0;margin-bottom:15px}
+ul,ol{padding-left:1.3em;margin-top:0;margin-bottom:16px}
+li{margin-bottom:6px}
+code{font-family:var(--mono);font-size:.86em;overflow-wrap:anywhere}
+.tw{overflow-x:auto;margin-bottom:22px}
+table{border-collapse:collapse;width:100%;font:15px/1.42 var(--sans)}
+th,td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+thead th{font-weight:700;border-bottom:2px solid var(--ink);white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td code,td.m{font-family:var(--mono);font-size:13.5px}
+tr.sum td,tr.sum th{font-weight:800;border-top:2px solid var(--ink)}
+tr.hot td{background:color-mix(in srgb,var(--gold) 16%,transparent)}
+caption{caption-side:bottom;text-align:left;font:14px/1.45 var(--sans);color:var(--mute);padding-top:8px}
+.req{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;margin:26px auto 8px}
+.req b{font:700 14px/1 var(--mono);background:var(--vio);color:var(--onvio);padding:6px 9px;border-radius:6px}
+.req span{font:600 14px/1 var(--sans);color:var(--mute)}
+.req em{font:700 17px/1.3 var(--sans);font-style:normal}
+.tag{display:inline-block;font:700 12.5px/1 var(--mono);background:var(--tint);color:var(--vio);border:1px solid var(--rule);padding:4px 7px;border-radius:5px;white-space:nowrap}
+.note{background:var(--tint);border-radius:12px;padding:18px 22px 4px;margin-bottom:22px}
+.note h3{margin-top:0}
+.check{border-left:6px solid var(--gold)}
+pre{background:var(--tint);border-radius:10px;padding:14px 18px;font:13.5px/1.6 var(--mono);margin:0 0 18px;overflow-x:auto}
+pre code{font-size:inherit;overflow-wrap:normal}
+.log .pub{color:var(--vio)}
+.log .sec{color:var(--red)}
+.small{font:14px/1.5 var(--sans);color:var(--mute)}
+.done{font:700 18px/1.45 var(--sans);border-top:2px solid var(--ink);padding-top:16px}
+footer{padding:40px max(5vw,16px) 60px}
+footer>*{max-width:760px;margin:0 auto}
+@media print{nav.toc{display:none}.hero{background:#fff;color:#000}.meta{color:#333}}
+</style>
+</head>
+<body>
+
+<header class="hero band">
+<div class="in">
+<p class="kicker">Functional specification · Revision 3</p>
+<h1>STAR Toy</h1>
+<p class="meta">13 December 2026 · Revision 2 plus ElectionGuard alignment · Builds on <a href="../star-tutorial/index.html" style="color:#fff">Counting STAR votes without opening a single ballot</a> and your ElectionGuard 2.1 study pages · <a href="revision-2.html" style="color:#fff">Revision 2</a></p>
+<p class="warn"><b>Educational use only.</b> All people, votes, keys and nonces are fictional. Anyone with the fixture can reconstruct every vote. Even the public examples use trivially small groups. Never enter real voter information or real keys.</p>
+</div>
+</header>
+
+<nav class="toc" aria-label="Contents"><div class="scroll">
+<a href="#r3">New in Rev 3</a><a href="#start">Start here</a><a href="#shortcuts">Shortcuts</a><a href="#s1">1 Goals</a><a href="#s2">2 Inventory</a><a href="#s3">3 Inputs</a><a href="#s4">4 Arithmetic</a><a href="#s5">5 Counting</a><a href="#s6">6 Challenge</a><a href="#s7">7 Reporting</a><a href="#s8">8 Record and audit</a><a href="#s9">9 Scenarios</a><a href="#s10">10 Acceptance</a><a href="#s11">11 Reading</a>
+</div></nav>
+
+<main>
+
+<section id="r3">
+<h2>New in Revision 3: ElectionGuard alignment</h2>
+<p>Revision 3 keeps every Revision 2 requirement, the <code>S2.toml</code> fixture (p = 2039) and its byte-exact public record. It adds one optional fixture field, <code>form</code>, so the same program also runs in the ElectionGuard 2.1 ciphertext form with the toy group from your study pages. Hub page: <a href="https://docs.google.com/document/d/1_LFCdFfiUSnOqaz9Q21jaAjXisZrpxGexUffGQqL18Q/edit">ElectionGuard - nonces</a>. Revision 2 is kept as <a href="revision-2.html">history</a>.</p>
+
+<h3>Changes from Revision 2</h3>
+<div class="tw wide"><table>
+<thead><tr><th>Topic</th><th>Revision 2</th><th>Revision 3</th></tr></thead>
+<tbody>
+<tr><td>Ciphertext form</td><td>Tutorial only: (a, b) = (g<sup>r</sup>, g<sup>m</sup>·h<sup>r</sup>)</td><td>Optional <code>form = "electionguard"</code>: (α, β) = (g<sup>ξ</sup>, K<sup>σ+ξ</sup>). The score sits on K, so decoding counts powers of K. Without the field the form is <code>tutorial</code>, so <code>S2.toml</code> is unchanged.</td></tr>
+<tr><td>Group check</td><td>q = (p − 1)/2, a safe prime</td><td>Any prime q dividing p − 1. This accepts p = 59183 = 466·127 + 1 from your pages. New preset toy-eg (59183, 127, 32616).</td></tr>
+<tr><td>Capacity at q = 127</td><td>—</td><td>5M &lt; 127, so at most 25 counted ballots. Nonce budget 126 slots: 14 three-candidate pairwise attempts.</td></tr>
+<tr><td>Manifest</td><td>Exactly 14 fields</td><td>The same 14 fields. A 15th field, <code>form</code>, appears only for the ElectionGuard form, so S2's bytes do not change.</td></tr>
+<tr><td>S2 receipts</td><td>Given but not checkable from the page</td><td>Reproduced from <code>S2.toml</code>. The manifest title is "Three voters, pairwise".</td></tr>
+<tr><td>Tests</td><td>TC-U01–12</td><td>Adds TC-U05-EG and TC-U12-EG, plus TC-U13 nonce reuse, TC-U14 rogue key, TC-U15 2-of-3 threshold and TC-U16 derived nonces, all with numbers from your pages.</td></tr>
+<tr><td>Shortcuts</td><td>L-01–L-15</td><td>Adds L-16: only the ciphertext form follows ElectionGuard.</td></tr>
+<tr><td>Scenarios</td><td>S1–S10</td><td>Adds S2-EG, the S2 votes in the ElectionGuard form.</td></tr>
+</tbody></table></div>
+
+<h3>Same idea, the letters on your pages</h3>
+<div class="tw wide"><table>
+<thead><tr><th>On your pages</th><th>Fixture and record</th><th>Meaning</th><th>S2-EG value</th></tr></thead>
+<tbody>
+<tr><td>p, q, g</td><td><code>p</code>, <code>q</code>, <code>g</code></td><td>Clock size, steps before powers of g repeat, repeated multiplier</td><td>59183, 127, 32616</td></tr>
+<tr><td>s<sub>i</sub></td><td><code>trustees[i].x</code></td><td>Guardian i's secret</td><td>5, 9, 4 (sum s = 18)</td></tr>
+<tr><td>K<sub>i</sub> = g<sup>s<sub>i</sub></sup></td><td><code>trustees[i].expected_h</code></td><td>Guardian i's public key</td><td>821, 54328, 59105</td></tr>
+<tr><td>K = ∏K<sub>i</sub> = g<sup>s</sup></td><td><code>joint_h</code></td><td>Election public key. Nobody holds s.</td><td>16191 = g<sup>18</sup></td></tr>
+<tr><td>σ</td><td><code>scores</code> and counters</td><td>Selection value: a score 0–5 or a comparison 0/1</td><td>v1 = 3, 1, 3</td></tr>
+<tr><td>ξ</td><td><code>nonces</code></td><td>One fresh nonce per slot</td><td>20, 21, …, 46</td></tr>
+<tr><td>(α, β)</td><td><code>pairs</code> [a, b]</td><td>Ciphertext</td><td>v1/A = (9104, 6461)</td></tr>
+<tr><td>M<sub>i</sub> = A<sup>s<sub>i</sub></sup></td><td><code>openings[].shares</code></td><td>Partial decryption by guardian i</td><td>see S2-EG checkpoints</td></tr>
+</tbody></table></div>
+
+<h3>Your ten study pages in this toy</h3>
+<div class="tw wide"><table>
+<thead><tr><th>Page</th><th>Where it appears</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td><a href="https://docs.google.com/document/d/1EEZtVqBP49wJ2Dd_L7li5IpV3VbLkq5I4YizZx0Yv0U/edit">ElectionGuard 2.1 - study map</a></td><td>Reading order for lessons 1–6</td><td>Core</td></tr>
+<tr><td><a href="https://docs.google.com/document/d/1sJFYDS-fP9u6zh0M3_TZAUsbKz-lgfE64ljBJRHfMFM/edit">Ciphertexts</a></td><td>R-MATH-02 ElectionGuard form; TC-U05-EG (three voters → 2)</td><td>Core</td></tr>
+<tr><td><a href="https://docs.google.com/document/d/1d2woi33mZb8uKSVcyLKnrj271CXOKMscRJxDEs-Z5x4/edit">ElectionGuard - ballot encryption and nonces</a></td><td>R-BAL-01, one nonce per slot; TC-U13 nonce reuse</td><td>Core; derived nonces (TC-U16) in M5</td></tr>
+<tr><td><a href="https://docs.google.com/document/d/1RM5D3ZFZ5m4HRyoENWL-c-Bt0a-HlX9Pt-TZevOmvCY/edit">ElectionGuard - key generation (key ceremony)</a></td><td>Trustees = guardians G1–G3; TC-U14 rogue key; TC-U15 2-of-3</td><td>Core n-of-n; threshold in M5</td></tr>
+<tr><td><a href="https://docs.google.com/document/d/1obNAO-V8ts91aBdaMJla4QTaGFYPtxIbq0SHQgqIfiA/edit">Challenged ballots (Benaloh challenge)</a></td><td>R-CHL-01, S5, S7, S8</td><td>Core</td></tr>
+<tr><td><a href="https://docs.google.com/document/d/1L3mUpuPE66hhVPpO4zn9C7HAsW-c-2A0hllJ0ol02w8/edit">ElectionGuard - challenged ballots and decryption with nonces</a></td><td>Challenge check β·(K<sup>ξ</sup>)<sup>−1</sup> = K<sup>σ</sup></td><td>Core; the toy reveals every nonce, ElectionGuard the ballot nonce (L-02, L-16)</td></tr>
+<tr><td><a href="https://docs.google.com/document/d/1NirnTbfoH8eqdLlpFMyy1RJjw1zH0sArJCR4OotaqfI/edit">ElectionGuard - hash function H and domain separation</a></td><td>Manifest hash, ballot hash, receipt code</td><td>Shortcut L-16: plain SHA-256 of canonical JSON</td></tr>
+<tr><td><a href="https://docs.google.com/document/d/1AaP_z30yrKlKBhoewbt8gZCwxKjH26qo7Yq51QJiO7c/edit">ElectionGuard - proofs of ballot correctness (range proofs)</a></td><td>Would replace the privileged <code>rule_check</code></td><td>Later (M6); L-05 until then</td></tr>
+<tr><td><a href="https://docs.google.com/document/d/1bdaHjo6FeeEbetbvMTzW8KnpnKC0dXCwtEEGg-diPv4/edit">ElectionGuard - signed hashed ElGamal and contest data</a></td><td>Encrypted ballot nonce, contest data</td><td>Out of scope (L-16)</td></tr>
+<tr><td><a href="https://docs.google.com/document/d/1m2uhRhZeywzSKztPKHdUnDVOJ67ngJ-pmYXeXRZEPGM/edit">ElectionGuard - pre-encrypted ballots and short codes</a></td><td>—</td><td>Out of scope</td></tr>
+</tbody></table></div>
+
+<p class="req"><b>R-EG-01</b><span>→ AT03, AT11</span></p>
+<p>With <code>form = "electionguard"</code>, lock σ with ξ as α = g<sup>ξ</sup>, β = K<sup>σ</sup>·K<sup>ξ</sup> = K<sup>σ+ξ</sup>, where K is the joint key. Aggregation, trustee contributions M<sub>i</sub> = A<sup>s<sub>i</sub></sup> and the mask removal are unchanged. Decode by powers of K, not g. Add <code>"form":"electionguard"</code> to the manifest. Emit shortcut L-16 at Configure. Everything else in this document applies unchanged.</p>
+
+<div class="note">
+<h3>ElectionGuard checks • from your pages</h3>
+<ul>
+<li><b>TC-U05-EG</b> (Ciphertexts page). Encrypt three yes/no votes: Enc(1, 20) = (9104, 17792), Enc(0, 33) = (6461, 23442), Enc(1, 50) = (14100, 9781). Their product is (17614, 3465), and 17614 = g<sup>103</sup>. The contributions 49450, 37194 and 10990 multiply to 50194. The inverse is 33690. Unmasking gives 26974 = K<sup>2</sup>, so the tally is 2.</li>
+<li><b>TC-U12-EG</b>. Computing G1's contribution with 6 instead of 5 gives diagnostic 88. Omitting G3 gives 39. Both exceed 3, the largest honest total.</li>
+<li><b>TC-U13 nonce reuse</b>. Enc(0, 20) = (9104, 2070) and Enc(1, 20) = (9104, 17792). The equal α shows the reuse. 17792 / 2070 = 16191 = K<sup>1</sup>, so the votes differ by 1, and no secret is needed to see it.</li>
+<li><b>TC-U14 rogue key</b>. G3 waits for K<sub>1</sub> and K<sub>2</sub>, then publishes K<sub>3</sub>′ = g<sup>50</sup>/(K<sub>1</sub>K<sub>2</sub>) = 26974. The joint key becomes 14100 = g<sup>50</sup>. Then Enc′(1, 20) = (9104, 40496), and G3 alone opens it: 40496 / 9104<sup>50</sup> = 14100 = K′<sup>1</sup>. Proofs of key possession (L-04) are the defence.</li>
+<li><b>TC-U15 2-of-3 threshold</b> (M5). The shares are z = 39, 60, 81 of P(x) = 18 + 21x. Lagrange weights at 0 (mod 127) are 65, 63 for (1, 3); 3, 125 for (2, 3); and 2, 126 for (1, 2). The partials 17614<sup>z</sup> are 50129, 55199 and 14837. Every pair combines to 50194, so the tally is 2.</li>
+<li><b>TC-U16 derived nonces</b> (M5). With ξ = 113 and 75, derived on your Nonces page, Enc(1, 113) = (34093, 9104) and Enc(0, 75) = (48359, 50129).</li>
+</ul>
+</div>
+
+<div class="note check">
+<h3>Look closely • consecutive nonces leak (L-02)</h3>
+<p>In S2-EG v1, A&gt;B (σ = 1, ξ = 23) and B&gt;A (σ = 0, ξ = 24) both have β = 33690, because 1 + 23 = 0 + 24. C and A&gt;C share β = 44262 (3 + 22 = 0 + 25). Each α is the previous α times g: 35819 × 32616 mod 59183 = 84. So anyone can see that the nonces are consecutive and compare the selections. The full private lesson shall point out repeated α steps and equal β values within a ballot.</p>
+</div>
+</section>
+
+<section id="start">
+<h2>Start here: what must I know?</h2>
+<p>Only addition, multiplication, division with a remainder, and comparing two numbers. You can use a calculator. No prior course in cryptography, number theory, probability or programming is required to follow the lessons. Programming is needed to build the tool. No learner exam blocks access.</p>
+
+<h3>A five-minute warm-up</h3>
+<div class="tw wide"><table>
+<thead><tr><th>Question</th><th>Work it out</th><th>Where it appears later</th></tr></thead>
+<tbody>
+<tr><td>What does <i>mod</i> mean?</td><td>28 = 1×23 + 5. Keep the remainder, 5.</td><td>Every large number is reduced to a small one.</td></tr>
+<tr><td>What is a power?</td><td>4³ = 4×4×4 = 64. The remainder after dividing by 23 is 18.</td><td>A score of 3 is represented by 18 in the hand example.</td></tr>
+<tr><td>Why can multiplication count votes?</td><td>4² × 4³ has five factors of 4. Its remainder is 12, just like 4⁵.</td><td>Multiplication adds the exponents, where the scores live.</td></tr>
+<tr><td>How do I undo multiplication?</td><td>18×9 = 162 = 7×23 + 1. Multiplying by 9 undoes multiplication by 18 on this clock.</td><td>Removing the mask uses a modular inverse.</td></tr>
+<tr><td>How does 12 mean 5?</td><td>Start at 1 and multiply repeatedly by 4, keeping remainders. After five steps you reach 12.</td><td>Finding that step number is a small discrete logarithm.</td></tr>
+</tbody></table></div>
+
+<div class="note">
+<h3>First experiment</h3>
+<p>Predict the remainder of 12×4 divided by 23. Then check it. The answer is 2 because 48 = 2×23 + 2. This is the next entry after 12 in the decoding table. If this makes sense, begin. If it feels unfamiliar, repeat with 4×4 and 16×4.</p>
+</div>
+
+<h3>Teach one new idea per screen</h3>
+<div class="tw wide"><table>
+<thead><tr><th>Lesson</th><th>Learner question</th><th>Stop and predict</th></tr></thead>
+<tbody>
+<tr><td>0 · Plain votes</td><td>Who wins S2 by hand?</td><td>Why does one ballot give neither finalist a runoff vote?</td></tr>
+<tr><td>1 · Encode</td><td>How does multiplication add scores?</td><td>Predict the exponent before showing the remainder.</td></tr>
+<tr><td>2 · Lock</td><td>What changes when the same score is encrypted twice?</td><td>Keep m = 2, change r from 5 to 7. The pair changes from (12, 2) to (8, 4).</td></tr>
+<tr><td>3 · Add and open</td><td>Can I recover 5 without opening either input?</td><td>Follow TC-U04 and check the inverse by multiplication.</td></tr>
+<tr><td>4 · Trustees</td><td>Who can remove the mask?</td><td>Remove one contribution. The program must stop.</td></tr>
+<tr><td>5 · STAR</td><td>Why do we need more than the score totals?</td><td>Compare S1 and S2, then try S3.</td></tr>
+<tr><td>6 · Audit</td><td>Which claims can an outsider check?</td><td>Predict what the public auditor will miss in S5 and S6c.</td></tr>
+</tbody></table></div>
+<p>Use plain words on the first screen. Define a symbol beside its first value. Show a worked answer after every prediction. Offer deeper arithmetic on demand. The initial lesson can treat <i>p</i> as the clock size, <i>g</i> as the repeated multiplier and <i>q</i> as the number of steps before the powers repeat. Explain the return to 1 at step 11 for p = 23 before introducing group order. Study cyclic groups and discrete logarithms later for the theory, probability for S8, and polynomial interpolation only if adding threshold trustees.</p>
+</section>
+
+<section id="shortcuts">
+<h2>Shortcuts are observable behaviour</h2>
+<p class="req"><b>R-EDU-01</b><span>→ AT10</span></p>
+<p>Every scenario shall begin with its question, assumptions, fixed values, changed values and predicted result. For each applicable shortcut below, show the ID at the affected step, explain its effect in the report, log its use as a structured event, and include its consequence in the closing audit. Never require the reader to consult this document to understand a shortcut.</p>
+<div class="tw wide"><table>
+<thead><tr><th>ID</th><th>When shown</th><th>What the learner must be told</th></tr></thead>
+<tbody>
+<tr><td><span class="tag">L-01</span></td><td>Parameters</td><td>Small numbers let us check every step by hand. They provide no practical secrecy.</td></tr>
+<tr><td><span class="tag">L-02</span></td><td>Each lock</td><td>Nonces are prerecorded per slot for replay. Anyone with those values can test the selections.</td></tr>
+<tr><td><span class="tag">L-03</span></td><td>Private trace</td><td>Secret display teaches the calculation. Sharing this trace discloses votes and keys.</td></tr>
+<tr><td><span class="tag">L-04</span></td><td>Key setup and decisions</td><td>One process plays every role. Private keys and future actions are prewritten. Separation is simulated.</td></tr>
+<tr><td><span class="tag">L-05</span></td><td>Cast</td><td>Semantic checking is absent or uses privileged plaintext. Neither produces a public validity proof.</td></tr>
+<tr><td><span class="tag">L-06</span></td><td>Opening</td><td>The auditor checks arithmetic given the supplied contributions. Correct use of private keys remains unproved.</td></tr>
+<tr><td><span class="tag">L-07</span></td><td>Trustee request</td><td>Every trustee is required. There is no recovery quorum.</td></tr>
+<tr><td><span class="tag">L-08</span></td><td>Commit and close</td><td>No eligibility checks, signatures or independently witnessed board. Completeness is assumed.</td></tr>
+<tr><td><span class="tag">L-09</span></td><td>Challenge and receipt</td><td>Scripted decisions illustrate a choice. They cannot demonstrate real voter freedom or unpredictability.</td></tr>
+<tr><td><span class="tag">L-10</span></td><td>Decode</td><td>A bounded table works for small totals. Wraparound loses information.</td></tr>
+<tr><td><span class="tag">L-11</span></td><td>Finalist selection</td><td>Only the stated tie policy is implemented. Unresolved cases stop.</td></tr>
+<tr><td><span class="tag">L-12</span></td><td>Contest setup</td><td>One complete score vector per attempt, one seat, limited sizes.</td></tr>
+<tr><td><span class="tag">L-13</span></td><td>Load</td><td>Trusted synthetic input only. No operational deployment.</td></tr>
+<tr><td><span class="tag">L-14</span></td><td>Scores-mode comparison</td><td>Opening each ballot demonstrates the privacy cost of this baseline.</td></tr>
+<tr><td><span class="tag">L-15</span></td><td>Pairwise comparison</td><td>Device-precomputed comparisons enable addition. Unproved comparisons can be wrong.</td></tr>
+<tr><td><span class="tag">L-16</span></td><td>Configure, ElectionGuard form only</td><td>Only the ciphertext form (g<sup>ξ</sup>, K<sup>σ+ξ</sup>) follows ElectionGuard 2.1. Its HMAC-SHA-256 hashes, derived nonces, encrypted ballot nonce, confirmation codes and record format are not implemented.</td></tr>
+</tbody></table></div>
+<p>Each shortcut event records <code>id</code>, <code>phase</code>, <code>normal_practice</code>, <code>toy_choice</code>, <code>reason</code>, <code>consequence</code>, <code>affected_check</code> and <code>visibility</code>. Add <code>actual_value</code> and <code>source</code> in the private lesson. In <code>public.txt</code> and <code>audit.json</code> use only public evidence, describing private runtime choices as declared assumptions or NOT_VERIFIED. Never print secrets to explain that secrets exist. The record-only auditor knows the version's design but cannot tell whether a particular operator enabled secret logging. Mark that fact unknown. Keep the public record schema unchanged.</p>
+<h3>Example at the moment of encryption</h3>
+<div class="note">
+<p><span class="tag">L-02</span> • Device • v1/A • Private lesson. We read r = 101 from <code>ballots[0].nonces[0]</code> so you can reproduce (534, 861). A real device needs unpredictable randomness. The next slot uses 102. Changing r changes the lock, while the decoded score stays 3.</p>
+<p><span class="tag">L-02</span> • Public audit. This teaching design uses fixed inputs. Nonce generation and secrecy cannot be verified from this record. No cast nonce is displayed.</p>
+</div>
+</section>
+
+<section id="s1">
+<h2><span class="num">1</span>What the learner should be able to demonstrate</h2>
+<p>Run the same election twice. First predict the winner on paper. Then explain why multiplying two pairs of numbers adds two scores, why adding scores loses preference information, and precisely which values a stranger can check. Finally change one input, predict the effect, and compare both reports.</p>
+<p>Start with two numbers, then one candidate total with three trustees, then STAR. Implement the reference in Python 3.11 using integer arithmetic, three-argument <code>pow</code>, <code>tomllib</code>, <code>hashlib</code>, <code>json</code>, <code>argparse</code> and <code>unittest</code>. Use Rust as a second, independent implementation after the fixtures are stable. If learning Rust is equally important, start with Rust and use the supplied vectors directly. The file contract is language independent.</p>
+<p>This is additively homomorphic exponential ElGamal. The server can add encrypted numbers. The device computes comparisons before encryption. This design does not evaluate arbitrary programs on ciphertexts. It implements one single-winner STAR contest, 2–5 candidates, integer scores 0–5, 1–5 trustees, all required. A trustee is also called a guardian here. No compatibility with a deployed election protocol is claimed.</p>
+
+<h3>Changes from draft 1</h3>
+<div class="tw wide"><table>
+<thead><tr><th>Draft issue</th><th>Decision and acceptance consequence</th></tr></thead>
+<tbody>
+<tr><td>A seed determines the entire election</td><td>Start with explicit inputs. Each encryption has its own reproducible nonce. Changing one ballot need not shift unrelated inputs.</td></tr>
+<tr><td>Key examples and answers could leak into computation</td><td>Supply private exponents as inputs. Compute public keys. Compare with expected keys. Never take the winner or a ciphertext from an answer file.</td></tr>
+<tr><td>Limit based on locks</td><td>Check accepted ballots before summing. A challenge consumes nonces but contributes no score.</td></tr>
+<tr><td>Opening searches up to q − 1</td><td>Search only the permitted tally interval. An exhaustive scan of the largest preset could require over two billion trials.</td></tr>
+<tr><td>S5 expects two public findings</td><td>One public re-encryption failure, two private challenge failures. Revealed scores cannot establish what the voter wanted.</td></tr>
+<tr><td>S6a declares A the winner</td><td>Keep the observed 50 and 1 as teaching evidence. Suppress certification and any negative no-preference count.</td></tr>
+<tr><td>Audit passes despite missing evidence</td><td>Give each check a scope and verdict. A successful process exit can describe successful detection of an invalid election.</td></tr>
+<tr><td>True tie and three-way tie unspecified at boundaries</td><td>Use a named, deliberately incomplete policy. No runtime lottery.</td></tr>
+<tr><td>Homegrown hash, custom language and seeded generator in milestone 1</td><td>Use a standard hash implementation and TOML. Defer generation and the optional command language.</td></tr>
+</tbody></table></div>
+<p>This standalone baseline replaces the draft for new development. Retain the original as history (<a href="SPEC.md">SPEC.md</a>). S1–S8 and TC-U01–12 keep their references below. New acceptance groups AT01–AT12 replace the other draft test lists. Revision 3 keeps all of this and adds the ElectionGuard form (see New in Revision 3).</p>
+</section>
+
+<section id="s2">
+<h2><span class="num">2</span>What stays fixed, what changes, who sees it</h2>
+<p>Every run shall print an input inventory in the private lesson. Include name, actual value, source (file path within the fixture, computed, or policy), lifetime, normal audience, toy shortcut, consequence and real-world counterpart. The public report uses an allowlist. Never copy the private inventory and then try to remove secrets.</p>
+<div class="tw wide"><table>
+<thead><tr><th>Item</th><th>S2 example and lifetime</th><th>Normal audience in this model</th><th>Shortcut and consequence</th></tr></thead>
+<tbody>
+<tr><td>Scheme, score limits, encoding</td><td>Exponential ElGamal, 0–5, version 1</td><td>Public</td><td>Fixed by this program version. Changing the rules requires a new version.</td></tr>
+<tr><td>Group</td><td>p = 2039, q = 1019, g = 4, preset may span elections</td><td>Public</td><td>Tiny for hand checks. Real parameters require reviewed choices.</td></tr>
+<tr><td>Contest</td><td>S2, A/B/C in order, pairwise, toy-v1</td><td>Public, frozen before first lock</td><td>One file defines the election. No authenticated bulletin board.</td></tr>
+<tr><td>Trustee roster and count</td><td>T1, T2, T3, all 3 required per election</td><td>Public</td><td>One process simulates separate custodians. A missing participant blocks an opening.</td></tr>
+<tr><td>Private exponents</td><td>211, 457, 890, one per trustee for this scenario</td><td>Each trustee alone</td><td>Prewritten and replayable. A real ceremony protects secret material.</td></tr>
+<tr><td>Trustee keys, joint key</td><td>500, 991, 1716 → 727, derived once</td><td>Public</td><td>No proofs of key possession or authenticated ceremony.</td></tr>
+<tr><td>Intended scores and action</td><td>v1 gives 3, 1, 3 and casts</td><td>Voter and local device, decision subsequently visible</td><td>Scripts preselect all actions. Device interface receives no future decision. No live unpredictability.</td></tr>
+<tr><td>Pairwise indicators</td><td>v1 gives 1, 0, 0, 0, 0, 1</td><td>Device until encrypted</td><td>A compromised device may encode a different preference.</td></tr>
+<tr><td>Nonce r</td><td>101 for v1/A, 102 for v1/B, etc.</td><td>Encrypting device, disclosed for challenged slots only</td><td>Explicit sequence for replay. Real encryption needs fresh unpredictable randomness according to its protocol.</td></tr>
+<tr><td>Ciphertext, tracking code, disposition</td><td>One locked vector and receipt per attempt</td><td>Public here</td><td>A short code helps lookup. It cannot authenticate the board. Sequence and timing may link voters.</td></tr>
+<tr><td>Challenge disclosure</td><td>Claimed vector and nonces</td><td>Public on challenge only</td><td>Never counted. Intent comparison remains private.</td></tr>
+<tr><td>Partial decryptions</td><td>One per trustee per authorized opening</td><td>Public here</td><td>No proof connects a contribution to a trustee key.</td></tr>
+<tr><td>Opened totals and outcome</td><td>3, 1, 9 then C&gt;A = 2 and A&gt;C = 0</td><td>Public</td><td>Small totals can reveal votes by inference. Scores mode additionally exposes cast scores.</td></tr>
+<tr><td>Expectations, cheat instructions, labels, private trace</td><td>Per test case</td><td>Test harness only</td><td>A laboratory oracle has privileged information. No equivalent election authority is assumed.</td></tr>
+</tbody></table></div>
+<p><b>Fixed across replays</b> means the same slot of the same fixture has the same r. <b>Fresh within a run</b> means a separate value for each encrypted slot, including zeros, comparisons, abandoned attempts and replacements. Never assign one nonce to the whole scenario. For a fixed key, repeated r repeats the first component and cancels the mask in the ratio of second components. Distinctness alone cannot make predictable values safe.</p>
+</section>
+
+<section id="s3">
+<h2><span class="num">3</span>Input and execution contract</h2>
+<p class="req"><b>R-IN-01</b><span>→ AT01</span></p>
+<p>The program shall consume the complete UTF-8 TOML version 1 fixture. <code>S2.toml</code> is normative. No election-specific constants in the counting library. The demo loads a packaged fixture. The test harness alone sees expectations. Validate the entire file before producing a ballot or replacing prior outputs.</p>
+<div class="tw wide"><table>
+<thead><tr><th>Field</th><th>Required contract</th></tr></thead>
+<tbody>
+<tr><td><code>version</code>, <code>id</code>, <code>title</code></td><td>Integer 1, ASCII identifier, nonempty printable ASCII title of at most 120 characters. Never put voter names in public fields.</td></tr>
+<tr><td><code>p</code>, <code>q</code>, <code>g</code></td><td>Explicit positive integers. Validate as in §4. Presets are authoring aids.</td></tr>
+<tr><td><code>candidates</code></td><td>Ordered, distinct uppercase single letters. Identifiers for other fields use letters, digits, underscore or hyphen, 1–32 characters. Comparisons case sensitive.</td></tr>
+<tr><td><code>mode</code>, <code>rule_check</code>, <code>tie_policy</code></td><td><code>scores</code> or <code>pairwise</code>, Boolean, <code>toy-v1</code>. No silent defaults for election parameters.</td></tr>
+<tr><td><code>trustee_count</code>, <code>trustees</code></td><td>Count equals ordered list length. Unique <code>id</code>, private integer <code>x</code>, <code>expected_h</code> per row. Derive and check all keys before voting.</td></tr>
+<tr><td><code>ballots</code></td><td>Ordered list of attempts. Each requires unique <code>label</code>, complete <code>scores</code> array, <code>nonces</code> array in slot order, <code>decision</code> cast, challenge, abandon or pending. Empty list allowed.</td></tr>
+<tr><td>Optional attempt fields</td><td><code>replacement_of</code> references an earlier challenged label. <code>cheat</code> is one string from §6. Missing means ordinary honest attempt.</td></tr>
+<tr><td><code>expect</code></td><td>Required for a test fixture. May be omitted for exploration. Each present field is an assertion. Absent fields impose no assertion.</td></tr>
+<tr><td>Optional <code>lesson</code></td><td>String explaining the prediction. Private output only.</td></tr>
+<tr><td>Optional <code>form</code></td><td><code>tutorial</code> (the default when absent) or <code>electionguard</code> (R-EG-01). New in Revision 3.</td></tr>
+</tbody></table></div>
+<p>Use integer types only for numbers, excluding booleans. Reject unknown keys, unsupported versions, duplicate fields, wrong lengths, unknown references, malformed actions and invalid ranges. Report file, field path, line when available, expected domain and actual error. Keep secret values out of default diagnostics. Reject over 1,000 attempts or files over 4 MiB in v1. The public reader allows up to 32 MiB. No network, external state, clock or ambient RNG.</p>
+
+<p class="req"><b>R-IN-02</b><span>→ AT02</span></p>
+<p>Normal runs shall enforce 1 ≤ x<sub>i</sub>, r &lt; q, distinct r across the fixture and h ≠ 1. Equal private exponents warrant a lesson warning. Reject insufficient nonce space before locking. This strict classroom rule is separate from tally capacity. With q = 11 there are only ten permitted distinct nonces. Two three-candidate pairwise ballots need 18, even though their scores fit. Use toy-2039. A controlled reuse exercise belongs in a separate arithmetic test.</p>
+
+<p class="req"><b>R-CLI-01</b><span>→ AT11</span></p>
+<p>Required command surface, illustrated with the future executable name.</p>
+<pre><code>star-toy demo
+star-toy params check 2039 1019 4
+star-toy run S2.toml --out out/S2 --trace full --show-secrets
+star-toy run --all scenarios --out out --quiet
+star-toy audit out/S2/public.json
+star-toy replay S2.toml out/S2/public.json --show-secrets</code></pre>
+<p>Default trace is <code>summary</code>. Levels <code>summary</code>, <code>steps</code>, <code>full</code> increase detail. Without <code>--show-secrets</code> redact private fields at every level. <code>full</code> with the flag produces the complete private lesson. Quiet suppresses narration on stdout. Run-all uses sorted filenames, separate output directories, no duplicate IDs, and reports per-file counts, outcome, winner, audit and test verdict. Validate before writing. Never overwrite the expected reference record.</p>
+<p>Exit 0 means expectations satisfied or standalone audit internally consistent. Exit 1 means expectation mismatch, 2 invalid input, unavailable opening or I/O failure, 3 inconsistent public evidence. For a batch take the highest code. For a run with an explicitly expected audit failure, a matching failure satisfies the test. Without such an assertion a failed audit propagates 3. Always show election outcome independently. A malformed public record is audit failure 3. An unreadable path is 2.</p>
+</section>
+
+<section id="s4">
+<h2><span class="num">4</span>Arithmetic laboratory</h2>
+<p class="req"><b>R-MATH-01</b><span>→ AT02</span></p>
+<p>Validate odd prime p ≤ 4,294,967,295, prime q dividing p − 1, 1 &lt; g &lt; p and g<sup>q</sup> mod p = 1. Thus g has order q. Presets (p, q, g) are toy-23 (23, 11, 4), toy-2039 (2039, 1019, 4), toy-eg (59183, 127, 32616) from your ElectionGuard pages, and toy-32 (4294967087, 2147483543, 4). The first, second and fourth are safe primes, q = (p − 1)/2. For toy-eg, p − 1 = 466·127. Use exact modular arithmetic. In Rust widen products to <code>u128</code> before multiplication. Check every received group element z for 1 ≤ z &lt; p and z<sup>q</sup> mod p = 1. Reject identity individual public keys and individual encryption first components. An aggregate first component of 1 is possible and valid. Flag its privacy consequence.</p>
+
+<p class="req"><b>R-MATH-02</b><span>→ AT03</span></p>
+<p>All group calculations below are modulo p. All exponents represent residues modulo q.</p>
+<ul>
+<li>Each trustee publishes h<sub>i</sub> = g<sup>x<sub>i</sub></sup>. Multiply the h<sub>i</sub> to obtain h. The count interface gets public keys and a contribution service only.</li>
+<li>Lock m using r. Compute the encoded number E = g<sup>m</sup>, mask K = h<sup>r</sup> and pair (a, b) = (g<sup>r</sup>, E·K).</li>
+<li>Start each column at (1, 1). Multiply first components together and second components together. For two inputs the second component becomes g<sup>m₁+m₂</sup>·h<sup>r₁+r₂</sup>. That exponent is where addition occurs.</li>
+<li>For an authorized aggregate (A, B) trustee i returns D<sub>i</sub> = A<sup>x<sub>i</sub></sup>. Require exactly one contribution per registered trustee in roster order. Compute D = ∏D<sub>i</sub> and Y = B·D<sup>−1</sup>. The mask cancels because D = h<sup>Σr</sup>.</li>
+<li>Decode Y by finding k with g<sup>k</sup> = Y. Start at k = 0 with 1 and multiply by g for each next k. Stop at the inclusive semantic bound. Never treat the group element itself as the total.</li>
+<li>ElectionGuard form (R-EG-01). Encode with h in place of g: E = h<sup>m</sup>, so b = h<sup>m+r</sup>, which is β = K<sup>σ+ξ</sup> on your pages. Decode by powers of h. A challenge can be opened with its nonce alone: b·(h<sup>r</sup>)<sup>−1</sup> = h<sup>m</sup>.</li>
+</ul>
+
+<p class="req"><b>R-MATH-03</b><span>→ AT02, AT09</span></p>
+<p>Let M be the number of accepted cast attempts at close. Require 5M &lt; q before aggregation. Limits from this condition alone are 2, 203 and 25 for toy-23, toy-2039 and toy-eg. Honest score totals decode in 0…5M, counter totals in 0…M and individual scores in 0…5. Failure gives OUT_OF_RANGE. A separate private diagnostic for q ≤ 1019 may decode through q − 1. Never promote a diagnostic value into a valid tally. Malformed contributions may also yield plausible values. Modular wraparound can hide invalid inputs.</p>
+
+<div class="note">
+<h3>Hand check • TC-U01–04</h3>
+<p>Use p = 23, q = 11, g = 4, x = 3. Then h = 18. This exercise is addition of two numbers, separate from a STAR contest.</p>
+<div class="tw"><table>
+<thead><tr><th class="n">m</th><th class="n">r</th><th class="n">g<sup>m</sup></th><th class="n">g<sup>r</sup></th><th class="n">h<sup>r</sup></th><th class="n">b</th><th>Lock</th></tr></thead>
+<tbody>
+<tr><td class="n">2</td><td class="n">5</td><td class="n">16</td><td class="n">12</td><td class="n">3</td><td class="n">2</td><td class="m">(12, 2)</td></tr>
+<tr><td class="n">3</td><td class="n">7</td><td class="n">18</td><td class="n">8</td><td class="n">6</td><td class="n">16</td><td class="m">(8, 16)</td></tr>
+</tbody></table></div>
+<p>Multiply to get (96 mod 23, 32 mod 23) = (4, 9). The mask is 4³ mod 23 = 18. Its inverse is 9. Recover 9×9 mod 23 = 12. The decoding sequence is 1, 4, 16, 18, 3, 12. The value 12 occurs at exponent 5. Predict which entries change if only the second nonce changes.</p>
+</div>
+
+<div class="note">
+<h3>Three trustees • TC-U05</h3>
+<p>Use S2 keys with scores (5, 5, 0) and nonces (101, 502, 733). The locks are (534, 1542), (354, 1514), (1838, 1235). Their product is (529, 854). Contributions (800, 631, 166) multiply to 17. The inverse is 120. Recover 530 = 4¹⁰ mod 2039. Decode 10. No count step needs the combined secret exponent.</p>
+</div>
+</section>
+
+<section id="s5">
+<h2><span class="num">5</span>Ballots and counting</h2>
+<p class="req"><b>R-BAL-01</b><span>→ AT04</span></p>
+<p>For N candidates, scores mode has N slots. Pairwise mode starts with these scores. For each i &lt; j in nested candidate order append [s<sub>i</sub> &gt; s<sub>j</sub>] and [s<sub>j</sub> &gt; s<sub>i</sub>], with true = 1 and false = 0. Ties give two zeros. Encrypt every slot. Total slots equal N + 2·N(N − 1)/2 = N². For S2 the private oracle is</p>
+<div class="tw"><table>
+<thead><tr><th>Attempt</th><th class="n">A</th><th class="n">B</th><th class="n">C</th><th class="n">A&gt;B</th><th class="n">B&gt;A</th><th class="n">A&gt;C</th><th class="n">C&gt;A</th><th class="n">B&gt;C</th><th class="n">C&gt;B</th></tr></thead>
+<tbody>
+<tr><td>v1</td><td class="n">3</td><td class="n">1</td><td class="n">3</td><td class="n">1</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">1</td></tr>
+<tr><td>v2</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td class="n">0</td><td class="n">1</td></tr>
+<tr><td>v3</td><td class="n">0</td><td class="n">0</td><td class="n">5</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td class="n">0</td><td class="n">1</td></tr>
+<tr class="sum"><td>Sum</td><td class="n">3</td><td class="n">1</td><td class="n">9</td><td class="n">1</td><td class="n">0</td><td class="n">0</td><td class="n">2</td><td class="n">0</td><td class="n">3</td></tr>
+</tbody></table></div>
+<p>The bottom row is for the instructor. Only the three score columns and A&gt;C, C&gt;A are authorized for public opening in S2.</p>
+<div class="note">
+<h3>Why keep the comparisons?</h3>
+<p>Consider two elections with only A and B. Scores (5, 0), (0, 2), (0, 2) total 5–4 but B wins 2–1. Scores (3, 0), (2, 0), (0, 4) also total 5–4 but A wins 2–1. Even a perfect decryption of both totals cannot distinguish these runoffs.</p>
+</div>
+
+<p class="req"><b>R-LIF-01</b><span>→ AT05</span></p>
+<p>Create a unique sequential attempt number starting at 1. Freeze the ciphertext and issue its code before passing the decision to the device. The scripted scheduler alone knows future actions. No mutation or relocking of the committed vector.</p>
+<div class="tw"><table>
+<thead><tr><th>Current state</th><th>Action</th><th>Next state</th></tr></thead>
+<tbody>
+<tr><td>New</td><td>Lock</td><td>LOCKED</td></tr>
+<tr><td>LOCKED</td><td>Cast</td><td>CAST if accepted, otherwise REJECTED</td></tr>
+<tr><td>LOCKED</td><td>Challenge</td><td>CHALLENGED with separate public and private findings</td></tr>
+<tr><td>LOCKED</td><td>Abandon</td><td>ABANDONED</td></tr>
+<tr><td>LOCKED</td><td>Pending at close</td><td>ABANDONED with warning</td></tr>
+<tr><td>CAST</td><td>Freeze count set</td><td>COUNTED</td></tr>
+</tbody></table></div>
+<p>Close once. Reject all other transitions with attempted action and state. A replacement is a new attempt. Terminal records contain no CAST or LOCKED states. COUNTED denotes membership in the frozen tally, even if a later opening fails. A missing trustee blocks completion. Report INCOMPLETE in the run summary and do not emit a completed record. If M = 0 use NO_BALLOTS, identity aggregates, no openings and no winner.</p>
+
+<p class="req"><b>R-CNT-01</b><span>→ AT06</span></p>
+<p>Multiply COUNTED rows only. Publish every encrypted aggregate. Open all score totals first. Use descending score and original candidate order for display only. Two leaders tied for first both advance when no third shares that score. For a two-person tie spanning the second-place cutoff compare those two head-to-head. If equal, stop with UNRESOLVED_TIE. Three or more sharing a cutoff score give UNSUPPORTED_TIE. Ignore ties below the cutoff.</p>
+
+<p class="req"><b>R-CNT-02</b><span>→ AT06, AT07</span></p>
+<p>For the runoff, count strict preferences for the two finalists. No preference equals M minus both counts. Larger preference count wins. Equal counts favour the higher score total. Equal scores too give UNRESOLVED_TIE. Never resolve by file order, seed or identifier. Record each applied tiebreak in order. This is a classroom subset of STAR rules.</p>
+<p>In pairwise mode open only the two directional aggregates for each needed pair, in slot order. Cache prior openings. Use reason <code>cutoff</code> or <code>runoff</code>. Never request contributions for individual cast slots.</p>
+<p>In scores mode, when a comparison is first needed, open every counted score vector once in sequence and slot order. Reuse it for all comparisons. Print SECRECY BROKEN with number of ballots and slots. Verify these scores sum to the published totals. This deliberately revealing baseline is one possible design.</p>
+<p>For an out-of-range score stop after the score stage. For an invalid pair finish both directions and stop. If either count exceeds M or their sum exceeds M, issue INVALID_TALLY. Never publish negative abstentions or a winner. Report an inconsistency without assigning blame.</p>
+</section>
+
+<section id="s6">
+<h2><span class="num">6</span>Challenge, rule checks and observer views</h2>
+<p class="req"><b>R-CHL-01</b><span>→ AT08</span></p>
+<p>A challenge publishes the device's claimed vector and all its nonces. Recompute ciphertexts, check score range, derive counters from the claims and compare. No trustee participates. Independently compare claimed scores with private intended scores. Record each result separately, including first differing slot. The private verdict AUDIT_PASSED requires all checks. Otherwise use AUDIT_FAILED. Neither outcome permits casting that attempt. A voter who never challenges may miss a substitution.</p>
+
+<p class="req"><b>R-DEV-01</b><span>→ AT09</span></p>
+<p>Always validate syntax, group membership and shape. With <code>rule_check = false</code> omit semantic validation at cast. With <code>true</code> a privileged simulator checks actual encoded scores, all counters and their binding to the locked vector by re-encryption. Print PLAINTEXT SIMULATION. This bypasses the normal visibility boundary and produces no public proof. A validly encoded swap can still pass.</p>
+<div class="tw"><table>
+<thead><tr><th>Single optional fault</th><th>Encoded vector</th><th>Challenge claim</th></tr></thead>
+<tbody>
+<tr><td><code>swap:A:C</code></td><td>Exchange A and C, recompute comparisons</td><td>Actual encoded vector</td></tr>
+<tr><td><code>swap-and-lie:A:C</code></td><td>Same exchange</td><td>Original vector with original nonces</td></tr>
+<tr><td><code>score:A:50</code></td><td>Replace one score and recompute comparisons</td><td>Actual vector</td></tr>
+<tr><td><code>counter:A&gt;C:50</code></td><td>Replace that direction and set reverse to zero</td><td>Actual vector</td></tr>
+</tbody></table></div>
+<p>Allow distinct existing candidate names, values 0…q − 1 and counter faults only in pairwise mode. Keep original intentions in range. Reject unrecognized directives. The public observer sees a challenge discrepancy only when published evidence demonstrates one. A receipt view shows only the short code. A challenge view also shows published claims and verification. A private coercer lesson explains that a challenge proves nothing about a later cast, and that observation of voting or access to toy secrets defeats privacy.</p>
+</section>
+
+<section id="s7">
+<h2><span class="num">7</span>Reporting and replay</h2>
+<p class="req"><b>R-LOG-01</b><span>→ AT10</span></p>
+<p>Produce <code>public.json</code>, <code>public.txt</code>, <code>audit.json</code> and a separate <code>lesson.txt</code>. With explicit secret opt-in also produce <code>private-trace.jsonl</code> and mark both private outputs SECRET • SYNTHETIC DATA. Never include private traces in the public directory when exporting. Keep public and private output paths visibly distinct. <code>public.json</code> alone suffices for audit. Do not publish a private fixture digest that can serve as a guess check.</p>
+<div class="tw wide"><table>
+<thead><tr><th>Stage</th><th>Required explanation in full private lesson</th></tr></thead>
+<tbody>
+<tr><td>01 Predict</td><td>Purpose, shortcut list, expected answers if supplied, plain STAR calculation from intentions, audience boundaries</td></tr>
+<tr><td>02 Configure</td><td>Every field and provenance, p/q/g checks, separate capacity and nonce budgets, roster and policy</td></tr>
+<tr><td>03 Establish keys</td><td>Each x<sub>i</sub>, g<sup>x<sub>i</sub></sup>, expected versus derived, cumulative joint product</td></tr>
+<tr><td>04 Prepare</td><td>Intended versus encoded scores, each comparison, fault effect, slot map</td></tr>
+<tr><td>05 Lock</td><td>For each slot show m, r, g<sup>m</sup>, g<sup>r</sup>, h<sup>r</sup>, product before reduction, reduced pair and running ballot composition</td></tr>
+<tr><td>06 Commit and decide</td><td>Exact hash input, digest, receipt, action, state before and after, acceptance or disclosure reason</td></tr>
+<tr><td>07 Aggregate</td><td>Included and excluded sequence numbers with reasons, every prior pair, operand, result, M and bounds</td></tr>
+<tr><td>08 Open</td><td>Request reason, target, trustee contributions, product, inverse, unmasked element, each decoding trial through match or bound</td></tr>
+<tr><td>09 Decide</td><td>Scores, finalists, tiebreaks, preferences, no preference, outcome, actual openings versus permitted list</td></tr>
+<tr><td>10 Reconcile</td><td>Compare intended, encoded and reported results. Show first divergence, evidence, unverified assumptions and one change to try next.</td></tr>
+</tbody></table></div>
+<p>Each JSONL event has <code>step</code> (monotonic integer), <code>phase</code>, <code>actor</code>, <code>visibility</code>, <code>subject</code>, <code>operation</code>, <code>inputs</code>, <code>formula</code>, <code>substitution</code>, <code>output</code>, <code>reason</code>, <code>shortcut</code>, <code>check</code> and <code>verdict</code>. Use null for inapplicable values. Tag each sensitive operand with its normal audience. Repeated steps use stable ordering. Render text and JSONL from the same events. Explain mathematical operations at the level of modular powers and products. Bit-level exponentiation traces are optional.</p>
+<h3>Example excerpt from S2, with the private display enabled</h3>
+<pre class="log"><code><span class="sec">[device v1][SECRET]</span> A = 3, r = 101. Encode 4^3 mod 2039 = 64.
+<span class="pub">[device v1][PUBLIC]</span> A lock = (534,861). This is one of nine slots.
+<span class="pub">[server][PUBLIC]</span> Multiply the three A locks → (480,1073).
+<span class="pub">[trustees][PUBLIC]</span> A contributions = 1627,1147,1077. Product = 1323.
+<span class="pub">[auditor][PUBLIC]</span> 1073 × 954 mod 2039 = 64. Powers 1,4,16,64 → 3.
+<span class="pub">[auditor][PUBLIC]</span> Arithmetic matches. Contribution correctness remains unproved.</code></pre>
+
+<p class="req"><b>R-LOG-02</b><span>→ AT11</span></p>
+<p>The same fixture and options shall produce identical artifact bytes. Use UTF-8, LF, no timestamps, absolute paths, random identifiers or locale-dependent numbers in artifacts. Keep diagnostic paths on stderr. Report exact expected versus actual values and first mismatching field. Run all applicable assertions. Tests must distinguish a failed lesson prediction from a failed election check.</p>
+</section>
+
+<section id="s8">
+<h2><span class="num">8</span>Public record and independent checks</h2>
+<p class="req"><b>R-REC-01</b><span>→ AT10</span></p>
+<p><code>S2.public.json</code> is the exact reference instance. Version 1 canonical JSON uses ASCII strings, recursively sorted object keys, compact comma and colon separators, arrays in specified order, lowercase JSON literals, decimal integers and no floats or duplicate keys. Escape quote and backslash using a backslash. Disallow control characters. Hash compact bytes without a final newline. End each saved JSON file with one LF. Hash means lowercase hexadecimal SHA-256.</p>
+<ul>
+<li><b>manifest</b> contains exactly <code>version</code>, <code>id</code>, <code>title</code>, <code>p</code>, <code>q</code>, <code>g</code>, <code>candidates</code>, <code>mode</code>, <code>rule_check</code>, <code>tie_policy</code>, <code>trustee_count</code>, <code>trustees</code> as ordered [id, h<sub>i</sub>] rows, <code>joint_h</code> and <code>slots</code>. Derive slots from the contest. <code>manifest_hash</code> hashes that object.</li>
+<li><b>ballots</b> contains every attempt in sequence. Each object has <code>seq</code>, <code>pairs</code> as ordered [a, b] rows, <code>hash</code>, <code>code</code> and terminal <code>state</code>. Only CHALLENGED adds <code>reveal</code> with <code>values</code> and <code>nonces</code> arrays. Never include intent comparisons, private labels, cheat flags, seeds, cast nonces or private exponents.</li>
+<li><b>hash</b> covers the canonical array <code>["star-toy/ballot/v1", manifest_hash, seq, pairs]</code>. <b>code</b> groups the first 16 hexadecimal digits in uppercase groups of four separated by hyphens. Use the full digest for matching. On ambiguous short code require the full digest. The hash commits before the decision, so it does not authenticate the later state.</li>
+<li><b>aggregates</b> is the ordered encrypted column vector. <b>openings</b> is an ordered array of objects with <code>target</code> (0 for aggregate, otherwise sequence), <code>slot</code>, <code>reason</code> (score, cutoff or runoff), <code>shares</code> in roster order and <code>value</code> (integer or null for failed bounded decoding). Scores-mode individual openings use the first comparison reason. Disclosures on challenge are separate.</li>
+<li><b>result</b> requires <code>counted</code>, <code>totals</code> in candidate order, <code>finalists</code> in display order, <code>runoff</code> as [first preferred, second preferred, none], <code>winner</code>, <code>outcome</code> and <code>opened</code> as [number of score aggregates, number of directional aggregates, number of distinct cast ballots opened]. Use null for unavailable fields and failed totals within an array. Add <code>tiebreaks</code> only if used, as an ordered array of <code>finalist-head-to-head</code> or <code>runoff-score-total</code>. Valid outcomes are DECIDED, NO_BALLOTS, UNRESOLVED_TIE, UNSUPPORTED_TIE and INVALID_TALLY. Only DECIDED has a non-null winner.</li>
+</ul>
+
+<p class="req"><b>R-AUD-01</b><span>→ AT12</span></p>
+<p>An independent reader shall accept only the public file. It must work in an empty directory with the fixture removed. Reimplement aggregation and STAR decisions separately from the producer. Share serialization and elementary arithmetic only. Record each check as an object with <code>id</code>, <code>scope</code>, <code>subject</code>, <code>expected</code>, <code>actual</code>, <code>status</code> and <code>explanation</code>. <code>audit.json</code> contains checks in execution order, overall, outcome and limitations. Use PASS, FAIL, FINDING, NOT_VERIFIED or NOT_APPLICABLE.</p>
+<div class="tw wide"><table>
+<thead><tr><th>Check</th><th>Evidence and decision</th></tr></thead>
+<tbody>
+<tr><td>A01 Structure</td><td>Reject unknown or missing fields, private fields, invalid bounds, group elements, roster, shapes, duplicate or missing sequence numbers and invalid final states. Recompute joint key.</td></tr>
+<tr><td>A02 Binding</td><td>Recompute manifest hash, full ballot digests and display codes. Compare receipts externally if supplied by the voter.</td></tr>
+<tr><td>A03 Disposition</td><td>Rebuild counted set from final states, count attempts by state, enforce reveal placement, and check aggregate capacity.</td></tr>
+<tr><td>A04 Challenge</td><td>Re-encrypt all disclosures and validate semantics. A well-formed disclosure that contradicts the lock is a FINDING. Missing required evidence is FAIL. Private intent is NOT_VERIFIED.</td></tr>
+<tr><td>A05 Addition</td><td>Recompute every column product from COUNTED rows including unopened columns. Compare all components.</td></tr>
+<tr><td>A06 Opening policy</td><td>Independently reconstruct the required sequence and targets as the count proceeds. Fail on extra, duplicate or missing openings and any individual pairwise-mode opening.</td></tr>
+<tr><td>A07 Arithmetic</td><td>Check contribution count and membership, recompute D and Y, verify bounded decode and ranges. Impossible tallies fail. Report trustee correctness NOT_VERIFIED.</td></tr>
+<tr><td>A08 Recount</td><td>Independently recompute finalist selection, preference totals, tie path, outcome and opening counts. Compare every result field.</td></tr>
+<tr><td>A09 Coverage</td><td>Always list missing proofs of ballot validity, trustee correctness, authentic board completeness, eligibility, voter intent, privacy and coercion resistance.</td></tr>
+</tbody></table></div>
+<p>Any FAIL gives INCONSISTENT and exit 3. Otherwise give CONSISTENT_WITH_FINDINGS or CONSISTENT and exit 0. Keep all findings visible. Mark dependent checks skipped as NOT_APPLICABLE with reason when evidence fails. An internally coherent fabricated record could pass. A receipt should be compared with an independently retained copy. No record-only check proves the entire board was preserved.</p>
+
+<p class="req"><b>R-REP-01</b><span>→ AT12</span></p>
+<p>Private replay recomputes the record from the original fixture and compares canonical bytes. In addition independently tabulate intended scores of counted attempts, actual encoded vectors and published results. Check every nonce assignment, public key, disclosure and contribution against the private inputs. Report separate verdicts for reproducibility, voter intent, ballot validity, public consistency and outcome. An intentionally faulty scenario can replay exactly. Never describe this privileged exercise as a public cryptographic proof.</p>
+</section>
+
+<section id="s9">
+<h2><span class="num">9</span>Scenario catalogue and answers</h2>
+<p>These are fixture authoring instructions. The future runner always consumes explicit arrays. Use S2 group, keys and policy unless stated. Use the scenario ID as <code>id</code> and its description as <code>title</code> except where supplied. In each independent case write consecutive nonces starting at 101 across attempts in slot order. For the S1 comparison instead take the first three nonces from each S2 row. All attempts cast honestly in pairwise mode with checking off unless specified. Keep published numbers fixed for regression. When varying inputs, give the variation its own fixture. The seeded draft did not specify a full ciphertext transcript for S1–S7. S2 is a new frozen reference preserving the original plaintext answers.</p>
+<div class="tw wide"><table>
+<thead><tr><th>Case</th><th>Input or single change</th><th>Expected result and lesson</th></tr></thead>
+<tbody>
+<tr><td>S1 · Scores only</td><td>S2 ballots in scores mode</td><td>A = 3, B = 1, C = 9. C over A 2–0, one neutral. Opened [3, 0, 3]. Nine individual scores revealed.</td></tr>
+<tr class="hot"><td>S2 · Pairwise</td><td>Supplied fixture</td><td>Same result, opened [3, 2, 0]. No cast scores individually opened.</td></tr>
+<tr><td>S3 · Reversal</td><td>ABCD rows 5401, 5410, 0550</td><td>Totals [10, 13, 6, 1]. B and A advance. B loses 1–2 to A. Opened [4, 2, 0].</td></tr>
+<tr><td>S4 · Runoff tie</td><td>ABCD rows 5451, 5410, 0550</td><td>[10, 13, 11, 1]. B and C tie 1–1 with one neutral. B wins on 13 against 11.</td></tr>
+<tr><td>S5 · Challenge</td><td>Challenge 313, cast replacement 313, cast 001, challenge 005 with <code>swap:A:C</code>, challenge 005 with <code>swap-and-lie:A:C</code>, cast replacement 005</td><td>Three challenges and three counted. S2 totals. Challenge 1 passes. Attempt 4 reveals 500 accurately but intent differs. Attempt 5 claims 005 and fails re-encryption. One public finding, two private failures.</td></tr>
+<tr><td>S6a · Impossible count</td><td>S2 with <code>counter:A&gt;C:50</code> on v3</td><td>[3, 1, 9]. Diagnostic A&gt;C = 50 and C&gt;A = 1. Invalid tally, no winner, audit exit 3. Naive comparison would favour A.</td></tr>
+<tr><td>S6b · Privileged check</td><td>S6a with <code>rule_check = true</code></td><td>Reject v3. Totals [3, 1, 4]. C wins 1–0 with one neutral. Public cannot verify reason for rejection.</td></tr>
+<tr><td>S6c · Plausible error</td><td>S3 with <code>counter:B&gt;A:1</code> on v1</td><td>Same scores. B now wins 2–1. Public arithmetic passes. Private replay detects incorrect comparison and a changed winner. With checking enabled reject v1.</td></tr>
+<tr><td>S7 · Observer</td><td>Cast 313, challenge 500, cast replacement 001, cast 005</td><td>One challenge. S2 totals. Observer sees the disclosed 500 and only a receipt in the cast receipt view.</td></tr>
+<tr><td>S8 · Optional probability</td><td>n independently challenged faulty attempts at 10% each, every challenged fault detectable</td><td>Probability of at least one detection is 1 − 0.9<sup>n</sup>. For 1, 10, 20 faults expect 10.0%, 65.1%, 87.8%. No guarantee for predetermined choices.</td></tr>
+<tr><td>S9 · Cutoff</td><td>ABC rows 532, 532, 502</td><td>[15, 6, 6]. B beats C 2–1 for second. A beats B 3–0. Opened [3, 4, 0].</td></tr>
+<tr><td>S2-EG · ElectionGuard form</td><td>S2 votes with <code>form = "electionguard"</code>, toy-eg group, guardians G1–G3 with x = 5, 9, 4, nonces 20–46</td><td>Same result as S2, opened [3, 2, 0]. The election key is 16191. The checkpoints are below.</td></tr>
+<tr><td>S10 · Boundary</td><td>AB rows 50, 05. Separately ABC row 333. Separately no attempts.</td><td>First case UNRESOLVED_TIE after 1–1. Second UNSUPPORTED_TIE before runoff. Third NO_BALLOTS.</td></tr>
+</tbody></table></div>
+
+<h3>S2 numerical checkpoints</h3>
+<p>The accompanying public file is the byte-level expected output. The first receipt is <code>D7FC-F762-1D72-41E8</code>. The other two are <code>8B68-104F-CAA7-8AF4</code> and <code>F283-D547-B491-05F4</code>. Revision 3 reproduced all three from <code>S2.toml</code>. The manifest title is "Three voters, pairwise".</p>
+<div class="tw"><table>
+<thead><tr><th>Slot</th><th>Aggregate</th><th>Trustee contributions in order</th><th class="n">D</th><th class="n">D inverse</th><th class="n">Unmasked</th><th class="n">Decoded</th></tr></thead>
+<tbody>
+<tr><td>A</td><td class="m">(480, 1073)</td><td class="m">1627, 1147, 1077</td><td class="n">1323</td><td class="n">954</td><td class="n">64</td><td class="n">3</td></tr>
+<tr><td>B</td><td class="m">(135, 283)</td><td class="m">1720, 1086, 133</td><td class="n">1600</td><td class="n">562</td><td class="n">4</td><td class="n">1</td></tr>
+<tr><td>C</td><td class="m">(484, 558)</td><td class="m">45, 1430, 1336</td><td class="n">1243</td><td class="n">1186</td><td class="n">1152</td><td class="n">9</td></tr>
+<tr><td>A&gt;C</td><td class="m">(921, 1438)</td><td class="m">415, 460, 1920</td><td class="n">1438</td><td class="n">648</td><td class="n">1</td><td class="n">0</td></tr>
+<tr><td>C&gt;A</td><td class="m">(1852, 1440)</td><td class="m">1712, 80, 629</td><td class="n">90</td><td class="n">1382</td><td class="n">16</td><td class="n">2</td></tr>
+</tbody></table></div>
+<h3>S2-EG numerical checkpoints</h3>
+<p>Group (59183, 127, 32616). Guardians G1, G2, G3 with x = 5, 9, 4 have keys 821, 54328 and 59105, and K = 16191. The v1/A lock is (9104, 6461). The manifest title is "Three voters, ElectionGuard form". The receipts are <code>889B-0319-A706-F30D</code>, <code>A862-688D-F7E5-FE03</code> and <code>9350-E37D-AD55-8AE1</code>.</p>
+<div class="tw"><table>
+<thead><tr><th>Slot</th><th>Aggregate</th><th>Contributions M<sub>i</sub></th><th class="n">M</th><th class="n">M inverse</th><th class="n">Unmasked</th><th class="n">Decoded</th></tr></thead>
+<tbody>
+<tr><td>A</td><td class="m">(58278, 14233)</td><td class="m">24677, 14953, 49281</td><td class="n">58018</td><td class="n">23724</td><td class="n">24677</td><td class="n">3</td></tr>
+<tr><td>B</td><td class="m">(6197, 47084)</td><td class="m">44262, 7056, 2070</td><td class="n">14233</td><td class="n">10990</td><td class="n">16191</td><td class="n">1</td></tr>
+<tr><td>C</td><td class="m">(48662, 28233)</td><td class="m">55199, 48359, 55977</td><td class="n">35819</td><td class="n">8843</td><td class="n">30525</td><td class="n">9</td></tr>
+<tr><td>A&gt;C</td><td class="m">(4526, 28233)</td><td class="m">48214, 9781, 46902</td><td class="n">28233</td><td class="n">44262</td><td class="n">1</td><td class="n">0</td></tr>
+<tr><td>C&gt;A</td><td class="m">(24529, 14953)</td><td class="m">53680, 21029, 45553</td><td class="n">3465</td><td class="n">26611</td><td class="n">26974</td><td class="n">2</td></tr>
+</tbody></table></div>
+<p class="small">Decoding uses powers of K: 1, 16191, 26974, 24677, …</p>
+</section>
+
+<section id="s10">
+<h2><span class="num">10</span>Acceptance and delivery</h2>
+<p>Each AT group is mandatory for its milestone. The fixture <code>expect</code> table accepts the result fields, <code>joint_h</code>, <code>public_audit</code>, <code>challenged</code>, <code>rejected</code>, <code>public_findings</code> and <code>private_failures</code>. Use <code>outcome</code> and omit null fields in TOML. Test exact equality including array order. Negative test files are separate from the ordinary passing set.</p>
+<div class="tw wide"><table>
+<thead><tr><th>ID</th><th>Check</th></tr></thead>
+<tbody>
+<tr><td>AT01</td><td>Reject misspelled fields, duplicate labels or candidates, six candidates, missing keys, score 6, wrong nonce length and malformed fault. Mutating expected winner alone changes only test verdict.</td></tr>
+<tr><td>AT02</td><td>TC-U06 accept (23, 11, 4), (23, 11, 2) and (59183, 127, 32616). Reject g = 1, 5, 22, 24, composite p = 21 and q = 14, and g = 2 for p = 59183 (2<sup>127</sup> mod p = 27962). TC-U07 reject 3, 204 or 26 counted ballots respectively in isolated capacity tests. Allow two counted plus one challenge if nonce budget permits. Reject r = 0, repeated r, x = q and joint key 1.</td></tr>
+<tr><td>AT03</td><td>Match TC-U01–05. Exhaust toy-23 message and nonce domains. Test all in-range sums and re-encryption by adding an encryption of zero with nonzero nonce. TC-U11 missing share blocks opening. TC-U12 replacing x = 211 by 212 in contribution calculation gives diagnostic 712. Omitting 890 gives 896 in raw diagnostic arithmetic. Both exceed 15. Match TC-U05-EG, TC-U12-EG, TC-U13 and TC-U14 (R-EG-01).</td></tr>
+<tr><td>AT04</td><td>All 36 ordered score pairs produce correct indicators. Verify 4, 9, 16, 25 slots. Alter one r to a spare value. Only that input slot changes in the ballot vector, dependent hashes and products change, plaintext outcome stays fixed.</td></tr>
+<tr><td>AT05</td><td>Refuse cast after challenge, challenge after cast, double cast and new lock after close. Verify pending exclusion, explicit abandonment, fresh replacements and S5.</td></tr>
+<tr><td>AT06</td><td>Run S1–S4, S9, S10. Verify exact opening targets and reasons. Include two tied leaders above a third and a tied second-place comparison with equal preferences.</td></tr>
+<tr><td>AT07</td><td>Compare S1 against S2. Audit fails after an extra individual opening in S2, even if its arithmetic is correct.</td></tr>
+<tr><td>AT08</td><td>S5 and S7. Distinguish valid disclosure with wrong intent from false disclosure. Verify every revealed counter too.</td></tr>
+<tr><td>AT09</td><td>S6a–c. Inject <code>score:A:50</code> as a separate variant. Verify out-of-range detection, rejection under rule checking, and the absence of invented no-preference counts.</td></tr>
+<tr><td>AT10</td><td>Verify every applicable L-ID at point of use, in logs and in final coverage. Test public schema by field path and data origin. A number equal to a secret may occur legitimately. Check no secret fields, private notes or labels leak.</td></tr>
+<tr><td>AT11</td><td>Repeat twice and compare bytes. Compare <code>S2.public.json</code> exactly and the S2-EG checkpoints and receipts. TC-U09 SHA-256 of <code>abc</code> equals <code>ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad</code>. Wrong winner assertion exits 1.</td></tr>
+<tr><td>AT12</td><td>Audit with no fixture. Separately alter a ciphertext, remove a counted row, change a product, omit a contribution, change winner, insert forbidden field or remove disclosure. Each exits 3. A coherent but unproved record must retain NOT_VERIFIED. Private replay flags fixture mismatch.</td></tr>
+</tbody></table></div>
+<p><b>Build in this order.</b> M0 is the warm-up and plaintext oracle. M1 covers inputs, arithmetic and trustees (AT01–03). M2 adds slots, life cycle and both tally modes (AT04–07). M3 adds challenges and faults (AT08–09). M4 completes independent audit and cross-language replay (AT12). M5 (optional) adds the 2-of-3 threshold (TC-U15) and derived nonces (TC-U16) from your pages. M6 (optional) adds the proofs from your pages. Schnorr key proofs would block TC-U14. Range proofs would replace the privileged <code>rule_check</code>. Decryption proofs would turn the NOT_VERIFIED trustee correctness in A07 into PASS. Require the relevant reporting and deterministic checks AT10–11 from the first milestone onward. Errors are structured and never cause a traceback or panic for invalid user data. Keep the library separate from the CLI. A Rust port uses stable edition 2024, no unsafe, tested TOML, JSON and SHA-256 crates, <code>cargo test</code> and Clippy with warnings denied.</p>
+<p><b>Deferred decisions.</b> Retire TC-U08 and TC-U10 from v1 with SplitMix64. A later generator can emit explicit fixtures for review before execution. Retain the frozen files for baseline tests. Defer time targets until a machine, output level and benchmark corpus are defined. Later lessons may cover verifiable decryption, ballot validity and comparison consistency proofs, threshold keys and sampling. A proof that each counter is a bit alone does not establish consistency with the scores.</p>
+</section>
+
+<section id="s11">
+<h2><span class="num">11</span>Reading guide</h2>
+<ul>
+<li>STAR voter guide covers scoring and automatic runoff. Equal preferences explains neutral ballots.</li>
+<li>STAR tie guidance gives context for the intentionally abbreviated toy-v1 policy.</li>
+<li>Helios v3 verification specification illustrates public verification, election data and trustee evidence.</li>
+<li>ElectionGuard specifications provide further reading on challenge disclosures and verifiable election records. This toy defines its own encoding, hashes, opening policy and record.</li>
+<li>Your ElectionGuard 2.1 study pages: see the table in <a href="#r3">New in Revision 3</a>.</li>
+<li>Local: <a href="../star-tutorial/index.html">Counting STAR votes without opening a single ballot</a> (the tutorial this toy follows) and <a href="../stepping-stones/index.html">Stepping stones to cryptography</a> (remainders, powers, inverses).</li>
+</ul>
+<p class="done">Completion criterion. A beginner can explain why 12 decodes to 5 in the first lesson. An implementer can match S2 byte for byte. An auditor can identify exactly which claims remain unsupported even when every test passes.</p>
+
+<div class="note check">
+<h3>Numbers checked independently (13 December 2026, Revision 3)</h3>
+<p>Recomputed from scratch, all match: the hand check (12, 2), (8, 16), (8, 4), product (4, 9), decode 5; trustee keys 500, 991, 1716 and joint key 727; TC-U05 locks, product (529, 854), contributions 800, 631, 166, D = 17, inverse 120, 530 = 4¹⁰; the v1/A lock (534, 861); every row of the S2 checkpoint table (aggregates, contributions, D, inverse, unmasked, decoded); TC-U12 diagnostics 712 and 896; the plaintext results of S1–S4, S6b, S6c and S9; S8's 10.0%, 65.1%, 87.8%; SHA-256 of <code>abc</code>.</p>
+<p>Revision 3 also reproduced the three S2 receipt codes from <code>S2.toml</code>. It recomputed every ElectionGuard number: the S2-EG checkpoints and receipts, TC-U05-EG, TC-U12-EG and TC-U13–16. All match your pages where they appear there.</p>
+</div>
+</section>
+
+</main>
+
+<footer>
+<p class="small">Revision 2: ChatGPT library file "STAR Toy FSD", kept as <a href="revision-2.html">revision-2.html</a>. Revision 3 adds the ElectionGuard alignment. Draft 1 is kept as history in <a href="SPEC.md">SPEC.md</a>.</p>
+</footer>
+</body>
+</html>
