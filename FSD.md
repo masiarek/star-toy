@@ -4,7 +4,7 @@
 
 [Try homomorphic encryption · Add two scores in secret →](he.html)
 
-13 December 2026 · Revision 2 plus ElectionGuard alignment · Builds on Counting STAR votes without opening a single ballot (local page `../star-tutorial/index.html`, not in this repository) and your ElectionGuard 2.1 study pages · [Revision 2](revision-2.html)
+13 December 2026 · Revision 2 plus ElectionGuard alignment · Builds on the tutorial *Counting STAR votes without opening a single ballot* and your ElectionGuard 2.1 study pages
 
 > [!WARNING]
 > **Educational use only.** All people, votes, keys and nonces are fictional.
@@ -21,7 +21,7 @@
 Revision 3 keeps every Revision 2 requirement, the `S2.toml` fixture (p = 2039) and its byte-exact public record.
 It adds one optional fixture field, `form`, so the same program also runs in the ElectionGuard 2.1 ciphertext form with the toy group from your study pages.
 Hub page: [ElectionGuard - nonces](https://docs.google.com/document/d/1_LFCdFfiUSnOqaz9Q21jaAjXisZrpxGexUffGQqL18Q/edit).
-Revision 2 is kept as [history](revision-2.html).
+Earlier versions are in the git history (links at the end of this page).
 
 ### Changes from Revision 2
 
@@ -286,7 +286,7 @@ No compatibility with a deployed election protocol is claimed.
 | Homegrown hash, custom language and seeded generator in milestone 1 | Use a standard hash implementation and TOML. Defer generation and the optional command language. |
 
 This standalone baseline replaces the draft for new development.
-Retain the original as history ([SPEC.md](SPEC.md)).
+The draft stays in the git history ([draft 1](https://github.com/masiarek/star-toy/blob/16c519868c7a0bc912214b079b05b5817d3aeaf8/SPEC.md)).
 S1–S8 and TC-U01–12 keep their references below.
 New acceptance groups AT01–AT12 replace the other draft test lists.
 Revision 3 keeps all of this and adds the ElectionGuard form (see New in Revision 3).
@@ -870,7 +870,7 @@ A proof that each counter is a bit alone does not establish consistency with the
 - ElectionGuard specifications provide further reading on challenge disclosures and verifiable election records.
   This toy defines its own encoding, hashes, opening policy and record.
 - Your ElectionGuard 2.1 study pages: see the table in [New in Revision 3](#r3).
-- Local: Counting STAR votes without opening a single ballot (local page `../star-tutorial/index.html`, not in this repository) (the tutorial this toy follows) and Stepping stones to cryptography (local page `../stepping-stones/index.html`, not in this repository) (remainders, powers, inverses).
+- Not in this repository: the tutorial *Counting STAR votes without opening a single ballot*, which this toy follows, and *Stepping stones to cryptography* (remainders, powers, inverses).
 
 ---
 
@@ -890,6 +890,5 @@ An auditor can identify exactly which claims remain unsupported even when every 
 
 ---
 
-Revision 2: ChatGPT library file "STAR Toy FSD", kept as [revision-2.html](revision-2.html).
-Revision 3 adds the ElectionGuard alignment.
-Draft 1 is kept as history in [SPEC.md](SPEC.md).
+Revision 3 adds the ElectionGuard alignment to Revision 2 (the ChatGPT library file "STAR Toy FSD").
+Earlier versions, in the git history: [Revision 3 as HTML](https://github.com/masiarek/star-toy/blob/a2707ac50bbe0240dda7304086a1e5e125d4d152/index.html), [Revision 2](https://github.com/masiarek/star-toy/blob/16c519868c7a0bc912214b079b05b5817d3aeaf8/revision-2.html) and [draft 1](https://github.com/masiarek/star-toy/blob/16c519868c7a0bc912214b079b05b5817d3aeaf8/SPEC.md).

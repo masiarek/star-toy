@@ -21,6 +21,7 @@ Codex and Claude Code can review each other's pull requests. ChatGPT reviews the
 4. **Tests are the contract.** Run `python3 -m unittest` (Python 3.15 on Adam's Mac) before every push. CI runs the tests on Python 3.11, the minimum, and 3.15, the newest. Never weaken a test to make it pass.
 5. **Reference records.** `expected/*.public.json` change only with Adam's explicit approval, and the pull request must say why.
 6. **Spec and code together.** A change to a requirement updates `FSD.md`, the code and the tests in the same pull request.
-   `FSD.md` keeps one sentence per line, so a review comment can point at one sentence, and requirement headings stay in the form `#### R-XXX-01 → AT01`. `tests/test_fsd.py` checks the IDs, anchors and links. `index.html` is only a pointer to `FSD.md`.
+   `FSD.md` keeps one sentence per line, so a review comment can point at one sentence, and requirement headings stay in the form `#### R-XXX-01 → AT01`. `tests/test_fsd.py` checks the IDs, anchors and links.
 7. **No real data.** Fixtures hold synthetic votes and toy keys only. The published toy keys are intentional: do not remove, rotate or redact them.
 8. **Standard library only.** No third-party packages. The code must run on Python 3.11 (the first with `tomllib`) and later; develop on 3.15. Raise the minimum only for a feature the toy needs, with Adam's OK.
+9. **No copies for history.** Git keeps every version, so delete a superseded file instead of keeping a copy. Handoff notes go in the pull request description; reviews go in pull request comments or issues, not in files.
