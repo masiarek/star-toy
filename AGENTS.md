@@ -1,6 +1,6 @@
 # Working on STAR toy (for every assistant and contributor)
 
-STAR toy teaches homomorphic vote counting with STAR voting. It is insecure on purpose (see [SECURITY.md](SECURITY.md)). The specification is [FSD.md](FSD.md) (FSD Revision 3); [README.md](README.md) explains how to run it.
+STAR toy teaches homomorphic vote counting with STAR voting. It is insecure on purpose (see [SECURITY.md](SECURITY.md)). The specification is [FSD.md](FSD.md) (FSD Revision 3); [README.md](README.md) is the welcome page for new learners, and [BUILDING.md](BUILDING.md) explains how to run and change it.
 
 ## Who does what
 
