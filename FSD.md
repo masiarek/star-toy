@@ -2,6 +2,8 @@
 
 **Functional specification · Revision 3**
 
+[Choose a lesson](#lessons) · [Open the interactive encryption lab](https://masiarek.github.io/star-toy/he.html)
+
 STAR Toy is a small program for learning how an election can be counted without opening anyone's ballot.
 Each score is locked with a number trick called exponential ElGamal.
 Multiplying the locked scores adds the votes inside the locks, and trustees then open only the totals.
@@ -28,6 +30,26 @@ No prior course in cryptography, number theory, probability or programming is re
 Programming is needed to build the tool.
 No learner exam blocks access.
 
+<a id="lesson-0"></a>
+
+### Plain votes · Count S2 by hand
+
+Three voters score candidates A, B and C in that order.
+Their ballots are (3, 1, 3), (0, 0, 1) and (0, 0, 5).
+Add each candidate’s scores, then give each voter one vote for whichever of the two highest scorers they rated higher.
+Who wins?
+
+<details>
+<summary>Check your count</summary>
+
+C scores 9, A scores 3 and B scores 1.
+The first voter gave C and A equal scores, so only the other two voters express a preference.
+Both prefer C, who wins 2–0.
+
+</details>
+
+<a id="lesson-1"></a>
+
 ### A five-minute warm-up
 
 | Question | Work it out | Where it appears later |
@@ -47,6 +69,8 @@ No learner exam blocks access.
 > This is the next entry after 12 in the decoding table.
 > If this makes sense, begin.
 > If it feels unfamiliar, repeat with 4×4 and 16×4.
+
+<a id="lesson-5"></a>
 
 ### Same totals, same winner?
 
@@ -84,17 +108,24 @@ That is why the toy records encrypted comparisons for every possible pair before
 `star-toy learn` shall show the puzzle without answers. `star-toy learn --reveal` shall show the preferences and worked results.
 Neither command reads votes from the user or writes election files.
 
-### Teach one new idea per screen
+<a id="lessons"></a>
+
+### Choose a lesson
+
+Select a lesson to jump to the example.
+For hands-on practice with lessons 1–3, [open the browser lab](https://masiarek.github.io/star-toy/he.html).
 
 | Lesson | Learner question | Stop and predict |
 | --- | --- | --- |
-| 0 · Plain votes | Who wins S2 by hand? | Why does one ballot give neither finalist a runoff vote? |
-| 1 · Encode | How does multiplication add scores? | Predict the exponent before showing the remainder. |
-| 2 · Lock | What changes when the same score is encrypted twice? | Keep m = 2, change r from 5 to 7. The pair changes from (12, 2) to (8, 4). |
-| 3 · Add and open | Can I recover 5 without opening either input? | Follow TC-U04 and check the inverse by multiplication. |
-| 4 · Trustees | Who can remove the mask? | Remove one contribution. The program must stop. |
-| 5 · STAR | Why do we need more than the score totals? | Compare S1 and S2, then try S3. |
-| 6 · Audit | Which claims can an outsider check? | Predict what the public auditor will miss in S5 and S6c. |
+| [0 · Plain votes](#lesson-0) | Who wins S2 by hand? | Why does one ballot give neither finalist a runoff vote? |
+| [1 · Encode](#lesson-1) | How does multiplication add scores? | Predict the exponent before showing the remainder. |
+| [2 · Lock](#lesson-2) | What changes when the same score is encrypted twice? | Keep m = 2, change r from 5 to 7. The pair changes from (12, 2) to (8, 4). |
+| [3 · Add and open](#lesson-3) | Can I recover 5 without opening either input? | Follow TC-U04 and check the inverse by multiplication. |
+| [4 · Trustees](#lesson-4) | Who can remove the mask? | Remove one contribution. The program must stop. |
+| [5 · STAR](#lesson-5) | Why do we need more than the score totals? | Compare S1 and S2, then try S3. |
+| [6 · Audit](#lesson-6) | Which claims can an outsider check? | Predict what the public auditor will miss in S5 and S6c. |
+
+### Teach one new idea per screen
 
 Use plain words on the first screen.
 Define a symbol beside its first value.
@@ -140,6 +171,8 @@ Never print secrets to explain that secrets exist.
 The record-only auditor knows the version's design but cannot tell whether a particular operator enabled secret logging.
 Mark that fact unknown.
 Keep the public record schema unchanged.
+
+<a id="lesson-2"></a>
 
 ### Example at the moment of encryption
 
@@ -360,6 +393,8 @@ Never promote a diagnostic value into a valid tally.
 Malformed contributions may also yield plausible values.
 Modular wraparound can hide invalid inputs.
 
+<a id="lesson-3"></a>
+
 > [!NOTE]
 > **Hand check • TC-U01–04**
 >
@@ -379,6 +414,8 @@ Modular wraparound can hide invalid inputs.
 > The decoding sequence is 1, 4, 16, 18, 3, 12.
 > The value 12 occurs at exponent 5.
 > Predict which entries change if only the second nonce changes.
+
+<a id="lesson-4"></a>
 
 > [!NOTE]
 > **Three trustees • TC-U05**
@@ -614,6 +651,8 @@ Hash means lowercase hexadecimal SHA-256.
   Add `tiebreaks` only if used, as an ordered array of `finalist-head-to-head` or `runoff-score-total`.
   Valid outcomes are DECIDED, NO_BALLOTS, UNRESOLVED_TIE, UNSUPPORTED_TIE and INVALID_TALLY.
   Only DECIDED has a non-null winner.
+
+<a id="lesson-6"></a>
 
 #### R-AUD-01 → AT12
 

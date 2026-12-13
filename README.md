@@ -149,6 +149,8 @@ Builders and reviewers: see [BUILDING.md](BUILDING.md) for every command, and [F
 
 ### Lessons for going deeper
 
+[Choose from seven lessons](FSD.md#lessons) or use the commands below.
+
 | Lesson | Try |
 |---|---|
 | 0 Plain votes | Read the Predict stage of `./star-toy demo`, then work out S2 on paper |
