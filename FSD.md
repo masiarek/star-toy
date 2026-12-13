@@ -325,6 +325,10 @@ star-toy audit out/S2/public.json
 star-toy replay S2.toml out/S2/public.json --show-secrets
 ```
 
+For a valid group, `params check` explains the score limit using the largest safe ballot count and the next count at five points per ballot.
+Show the nonce cost per attempt, maximum attempts and maximum counted ballots for both modes and 2–5 candidates.
+Explain why challenges consume nonces without adding scores and link to [L-02](LESSONS.md#l-02) and [L-10](LESSONS.md#l-10).
+
 Default trace is `summary`.
 Levels `summary`, `steps`, `full` increase detail.
 Without `--show-secrets` redact private fields at every level. `full` with the flag produces the complete private lesson.

@@ -10,7 +10,7 @@ from pathlib import Path
 from .arith import group_problems
 from .audit import audit_record, exit_code as audit_exit
 from .election import CapacityError, LifecycleError, plain_star, run_election, semantic_problem
-from .fixture import FixtureError, load_fixture
+from .fixture import FixtureError, load_fixture, slot_names
 from .record import RecordFormatError, canonical, read_public, write_json, write_text
 from .report import public_text
 
@@ -254,8 +254,38 @@ def cmd_params(args) -> int:
         for msg in problems:
             print(f"invalid: {msg}")
         return 2
-    print(f"valid: p = {p} and q = {q} are prime, p - 1 = {(p - 1) // q}·{q}, g^q mod p = 1, so g = {g} has order q.")
-    print(f"capacity: 5M < q allows at most {(q - 1) // 5} counted ballots; nonce budget {q - 1} distinct nonces.")
+    budget = q - 1
+    limit = budget // 5
+    print("GROUP PARAMETERS — PASS")
+    print(f"  p = {p}  (prime modulus)")
+    print(f"  q = {q}  (prime order, the number of steps before powers repeat)")
+    print(f"  g = {g}  (generator)")
+    print(f"  p − 1 = {(p - 1) // q} × {q} and {g}^{q} mod {p} = 1.")
+
+    print("\n1. SCORE LIMIT — counted ballots")
+    print("  Each voter can give one candidate up to 5 points.")
+    print(f"  Totals 0 through {budget} are distinct. A total of {q} looks like 0.")
+    print(f"  With M counted ballots, require 5M < {q}. Maximum M = {limit}.")
+    print(f"  {limit} × 5 = {5 * limit}  OK")
+    print(f"  {limit + 1} × 5 = {5 * (limit + 1)}  WRAPS to {5 * (limit + 1) % q}")
+
+    print("\n2. NONCE LIMIT — all ballot attempts")
+    print(f"  The toy uses each nonce from 1 to {budget} at most once.")
+    print("  Each encrypted score or comparison uses one nonce, even for zero.")
+    print("  With 3 candidates, pairwise mode uses 3 scores + 6 comparisons = 9.")
+    print(f"  {budget} ÷ 9 gives {budget // 9} complete attempts with {budget % 9} unused nonces.")
+    print("  Challenged ballots use nonces but add no points.")
+    print("\n  Candidates  Mode       Nonces/attempt  Max attempts  Max counted")
+    for n in range(2, 6):
+        for mode in ("scores", "pairwise"):
+            cost = len(slot_names("ABCDE"[:n], mode))
+            attempts = budget // cost
+            print(f"  {n:>10}  {mode:<8}  {cost:>14}  {attempts:>12}  {min(limit, attempts):>11}")
+    print("  Max counted uses the smaller limit, assuming every attempt counts.")
+    print("\nLEARN MORE")
+    guide = "https://github.com/masiarek/star-toy/blob/main/LESSONS.md"
+    print(f"  L-02  Nonces      {guide}#l-02")
+    print(f"  L-10  Wraparound  {guide}#l-10")
     return 0
 
 
