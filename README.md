@@ -151,6 +151,8 @@ Start at the top; each takes a few minutes.
 | [Is my vote secret?](https://docs.bettervoting.com/help/is_my_vote_secret.html) | BetterVoting's answer for its voters; compare it with the locked boxes in this toy |
 | [Homomorphic encryption](https://en.wikipedia.org/wiki/Homomorphic_encryption) | Arithmetic on locked numbers, the idea behind Step 2 |
 | [ElGamal encryption](https://en.wikipedia.org/wiki/ElGamal_encryption) | The lock this toy builds on |
+| [ElGamal by hand](https://masiarek.github.io/cryptography-learning-library/07_Public_Key/elgamal_by_hand/index.html) | Step 2's numbers as a lesson: lock 2 and 3, multiply, open 5, then the three ways the toy breaks |
+| [Counting under encryption](https://masiarek.github.io/star-voting-library/07_Concepts/topics/homomorphic_tallying.html) | Why STAR's runoff needs the pairwise slots, with scenario S2 worked as an example |
 | [End-to-end auditable voting](https://en.wikipedia.org/wiki/End-to-end_auditable_voting) | Elections that voters and observers can check for themselves |
 | [What is ElectionGuard?](https://electionguard.vote/) | A real system built on the same idea, with its [specification](https://electionguard.vote/spec/) |
 | [Helios Voting](https://vote.heliosvoting.org/) | An open-source online voting system that counts encrypted ballots |
