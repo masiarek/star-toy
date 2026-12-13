@@ -40,6 +40,10 @@ The nonce is a random number that makes the same score look different each time 
 
 STAR voting has two rounds: add up the scores, then a runoff between the top two, where each voter counts once for the finalist they scored higher.
 
+> [!TIP]
+> **Never heard of STAR voting?** Read [Welcome to STAR Voting](https://masiarek.github.io/star-voting-library/01_STAR/01_Learn/STAR_start_here.html) or watch "STAR Voting 101" on the [STAR Voting videos page](https://www.starvoting.org/videos), then come back.
+> More links are in [Learn more](#learn-more).
+
 **Do:** in a terminal in this folder, run:
 
 ```bash
@@ -98,6 +102,43 @@ You can check each line with a calculator.
 | trustee | one of several people who must all help to open a total |
 | runoff | STAR's second round between the two highest-scoring candidates |
 | receipt | a short code a voter can use to find their locked ballot on the public board |
+
+## Learn more
+
+### STAR voting, if it's new to you
+
+Start at the top; each takes a few minutes.
+
+| Link | What you get |
+|---|---|
+| [Welcome to STAR Voting](https://masiarek.github.io/star-voting-library/01_STAR/01_Learn/STAR_start_here.html) | A gentle start, from the STAR Voting Education & Test-Case Library |
+| [Voting 101](https://masiarek.github.io/star-voting-library/07_Concepts/curriculum/CURRICULUM_101.html) | The ballot, the two rounds and the spoiler problem |
+| [How to vote](https://docs.bettervoting.com/help/how_to_vote.html) | What a voter actually does, on BetterVoting |
+| [STAR Voting videos](https://www.starvoting.org/videos) | "STAR Voting 101" and short comparisons of voting methods |
+| [About STAR Voting](https://www.starvoting.org/star) and [A Voter's Guide](https://www.starvoting.org/voters_guide) | The explanation from STAR Voting itself |
+| [STAR voting on Wikipedia](https://en.wikipedia.org/wiki/STAR_voting) | A neutral overview with history |
+| [BetterVoting](https://bettervoting.com/) | Run a free STAR poll with friends and watch both rounds happen |
+
+### STAR in more depth
+
+| Link | What you get |
+|---|---|
+| [STAR tie-breaking: the full chain](https://masiarek.github.io/star-voting-library/01_STAR/01_Learn/Tie_Breaking_STAR/tie_breaking.html) | Every tie rule; this toy implements only a short version (`toy-v1`) |
+| [Ties](https://docs.bettervoting.com/help/ties.html) and [Counting and results](https://docs.bettervoting.com/help/counting_and_results.html) | How BetterVoting reports results and ties |
+| [STAR Voting technical specifications](https://www.starvoting.org/technical_specifications) | The official rules (PDF) |
+| [STAR Voting Education & Test-Case Library](https://github.com/masiarek/star-voting-library) | Real elections as test cases you can count yourself |
+| [BetterVoting documentation](https://docs.bettervoting.com/) | How the BetterVoting platform works, for organisers and developers |
+
+### Counting votes in secret
+
+| Link | What you get |
+|---|---|
+| [Is my vote secret?](https://docs.bettervoting.com/help/is_my_vote_secret.html) | BetterVoting's answer for its voters; compare it with the locked boxes in this toy |
+| [Homomorphic encryption](https://en.wikipedia.org/wiki/Homomorphic_encryption) | Arithmetic on locked numbers, the idea behind Step 2 |
+| [ElGamal encryption](https://en.wikipedia.org/wiki/ElGamal_encryption) | The lock this toy builds on |
+| [End-to-end auditable voting](https://en.wikipedia.org/wiki/End-to-end_auditable_voting) | Elections that voters and observers can check for themselves |
+| [What is ElectionGuard?](https://electionguard.vote/) | A real system built on the same idea, with its [specification](https://electionguard.vote/spec/) |
+| [Helios Voting](https://vote.heliosvoting.org/) | An open-source online voting system that counts encrypted ballots |
 
 ## Where next
 

@@ -101,3 +101,4 @@ star_toy/cli.py        the commands
 ```
 
 A Rust port can use the same fixtures and must reproduce `expected/*.public.json` byte for byte.
+For learning Rust, see the [Rust learning library](https://masiarek.github.io/rust-learning-library/), especially [Would a STAR voting toy app be a good project?](https://masiarek.github.io/rust-learning-library/08_Interfaces/rust_ui_options/index.html#would-a-star-voting-toy-app-be-a-good-project).
