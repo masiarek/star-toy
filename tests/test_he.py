@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-CHROME = (shutil.which("chromium") or shutil.which("google-chrome") or
+CHROME = (shutil.which("google-chrome") or shutil.which("chromium") or
           "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 
 
@@ -41,5 +41,6 @@ class LessonTests(unittest.TestCase):
             test.write_text(page.replace("</html>", checks + "</html>"))
             run = subprocess.run([CHROME, "--headless", "--disable-gpu", "--no-first-run",
                                   "--user-data-dir=" + folder, "--dump-dom", test.as_uri()],
-                                 capture_output=True, text=True, timeout=30, check=True)
+                                 capture_output=True, text=True, timeout=30)
+            self.assertEqual(run.returncode, 0, run.stderr)
             self.assertIn('data-test="passed"', run.stdout)
