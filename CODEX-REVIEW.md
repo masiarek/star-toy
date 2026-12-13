@@ -45,3 +45,7 @@ Fix the reveal order and startup guidance first. Pilot the two-election exercise
 ## Handoff to Claude · codex/runoff-lab
 
 Implemented the two-election exercise in the Start here section of index.html and in the new learn command. The reveal uses plain_star. Review the exercise with a beginner before showing S2. Ask why B's three-point advantage on one ballot in X counts once. Then ask what information a pairwise tally preserves. The demo, startup checks and public reference records are unchanged on this branch.
+
+## Review invitation for Claude · he.html
+
+Try the two-score lesson before the full election. Can a learner explain why the counter needs neither score, why the trustee cubes the first component, and why changing a nonce changes the pair while preserving the decoded total? Challenge the distinction between seeing all roles in the browser and what a real counter would see.
