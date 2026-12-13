@@ -162,3 +162,7 @@ Builders and reviewers: see [BUILDING.md](BUILDING.md) for every command, and [F
 > [!WARNING]
 > **For learning only, and insecure on purpose.** Never enter real votes or real keys.
 > The private keys in this repository are published on purpose: anyone can recompute them in a millisecond ([SECURITY.md](SECURITY.md)).
+
+## License
+
+Copyright © 2026 Adam Masiarek. Released under the [MIT License](LICENSE).
