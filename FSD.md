@@ -139,6 +139,8 @@ Study cyclic groups and discrete logarithms later for the theory, probability fo
 
 ## Shortcuts are observable behaviour
 
+[Explore all 16 shortcuts with examples](LESSONS.md) or select an ID in the table.
+
 #### R-EDU-01 → AT10
 
 Every scenario shall begin with its question, assumptions, fixed values, changed values and predicted result.
@@ -147,22 +149,22 @@ Never require the reader to consult this document to understand a shortcut.
 
 | ID | When shown | What the learner must be told |
 | --- | --- | --- |
-| `L-01` | Parameters | Small numbers let us check every step by hand. They provide no practical secrecy. |
-| `L-02` | Each lock | Nonces are prerecorded per slot for replay. Anyone with those values can test the selections. |
-| `L-03` | Private trace | Secret display teaches the calculation. Sharing this trace discloses votes and keys. |
-| `L-04` | Key setup and decisions | One process plays every role. Private keys and future actions are prewritten. Separation is simulated. |
-| `L-05` | Cast | Semantic checking is absent or uses privileged plaintext. Neither produces a public validity proof. |
-| `L-06` | Opening | The auditor checks arithmetic given the supplied contributions. Correct use of private keys remains unproved. |
-| `L-07` | Trustee request | Every trustee is required. There is no recovery quorum. |
-| `L-08` | Commit and close | No eligibility checks, signatures or independently witnessed board. Completeness is assumed. |
-| `L-09` | Challenge and receipt | Scripted decisions illustrate a choice. They cannot demonstrate real voter freedom or unpredictability. |
-| `L-10` | Decode | A bounded table works for small totals. Wraparound loses information. |
-| `L-11` | Finalist selection | Only the stated tie policy is implemented. Unresolved cases stop. |
-| `L-12` | Contest setup | One complete score vector per attempt, one seat, limited sizes. |
-| `L-13` | Load | Trusted synthetic input only. No operational deployment. |
-| `L-14` | Scores-mode comparison | Opening each ballot demonstrates the privacy cost of this baseline. |
-| `L-15` | Pairwise comparison | Device-precomputed comparisons enable addition. Unproved comparisons can be wrong. |
-| `L-16` | Configure, ElectionGuard form only | Only the ciphertext form (g<sup>ξ</sup>, K<sup>σ+ξ</sup>) follows ElectionGuard 2.1. Its HMAC-SHA-256 hashes, derived nonces, encrypted ballot nonce, confirmation codes and record format are not implemented. |
+| [`L-01`](LESSONS.md#l-01) | Parameters | Small numbers let us check every step by hand. They provide no practical secrecy. |
+| [`L-02`](LESSONS.md#l-02) | Each lock | Nonces are prerecorded per slot for replay. Anyone with those values can test the selections. |
+| [`L-03`](LESSONS.md#l-03) | Private trace | Secret display teaches the calculation. Sharing this trace discloses votes and keys. |
+| [`L-04`](LESSONS.md#l-04) | Key setup and decisions | One process plays every role. Private keys and future actions are prewritten. Separation is simulated. |
+| [`L-05`](LESSONS.md#l-05) | Cast | Semantic checking is absent or uses privileged plaintext. Neither produces a public validity proof. |
+| [`L-06`](LESSONS.md#l-06) | Opening | The auditor checks arithmetic given the supplied contributions. Correct use of private keys remains unproved. |
+| [`L-07`](LESSONS.md#l-07) | Trustee request | Every trustee is required. There is no recovery quorum. |
+| [`L-08`](LESSONS.md#l-08) | Commit and close | No eligibility checks, signatures or independently witnessed board. Completeness is assumed. |
+| [`L-09`](LESSONS.md#l-09) | Challenge and receipt | Scripted decisions illustrate a choice. They cannot demonstrate real voter freedom or unpredictability. |
+| [`L-10`](LESSONS.md#l-10) | Decode | A bounded table works for small totals. Wraparound loses information. |
+| [`L-11`](LESSONS.md#l-11) | Finalist selection | Only the stated tie policy is implemented. Unresolved cases stop. |
+| [`L-12`](LESSONS.md#l-12) | Contest setup | One complete score vector per attempt, one seat, limited sizes. |
+| [`L-13`](LESSONS.md#l-13) | Load | Trusted synthetic input only. No operational deployment. |
+| [`L-14`](LESSONS.md#l-14) | Scores-mode comparison | Opening each ballot demonstrates the privacy cost of this baseline. |
+| [`L-15`](LESSONS.md#l-15) | Pairwise comparison | Device-precomputed comparisons enable addition. Unproved comparisons can be wrong. |
+| [`L-16`](LESSONS.md#l-16) | Configure, ElectionGuard form only | Only the ciphertext form (g<sup>ξ</sup>, K<sup>σ+ξ</sup>) follows ElectionGuard 2.1. Its HMAC-SHA-256 hashes, derived nonces, encrypted ballot nonce, confirmation codes and record format are not implemented. |
 
 Each shortcut event records `id`, `phase`, `normal_practice`, `toy_choice`, `reason`, `consequence`, `affected_check` and `visibility`.
 Add `actual_value` and `source` in the private lesson.
@@ -211,7 +213,9 @@ It implements one single-winner STAR contest, 2–5 candidates, integer scores 0
 A trustee is also called a guardian here.
 No compatibility with a deployed election protocol is claimed.
 
-### Changes from draft 1
+<details>
+<summary>Changes from draft 1 · Why these decisions were made</summary>
+
 
 | Draft issue | Decision and acceptance consequence |
 | --- | --- |
@@ -230,6 +234,8 @@ The draft stays in the git history ([draft 1](https://github.com/masiarek/star-t
 S1–S8 and TC-U01–12 keep their references below.
 New acceptance groups AT01–AT12 replace the other draft test lists.
 Revision 3 keeps all of this and adds the ElectionGuard form (see New in Revision 3).
+
+</details>
 
 <a id="s2"></a>
 
