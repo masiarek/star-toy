@@ -10,6 +10,19 @@ Everything here is tiny and fake on purpose, so you can check it by hand.
 Go one step at a time.
 Each step says what to do, what you should see and what it means.
 
+## Before you start · Open a terminal in this folder
+
+Every command on this page runs from the star-toy folder.
+Get a copy and go into it:
+
+```bash
+git clone https://github.com/masiarek/star-toy.git
+cd star-toy
+```
+
+Already have a copy? Just `cd` into its folder.
+If you see `Unknown command: ./star-toy` or `command not found`, you're in another folder: `cd` into star-toy again.
+
 ## Step 1 · The idea, without any maths (2 minutes)
 
 Imagine every vote is a number sealed inside a locked box.

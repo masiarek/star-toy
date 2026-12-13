@@ -7,6 +7,9 @@ How Claude Code, Codex and ChatGPT work together: [AGENTS.md](AGENTS.md).
 
 ## Run it
 
+Run every command from the star-toy folder (the one that holds this file).
+`audit` and `replay` read a `public.json` that `run` writes, so run the election first.
+
 Python 3.11 or newer (3.15 recommended), standard library only: nothing to install. If the `python3` on your PATH is older, `./star-toy` switches to the newest `python3.x` it finds, or tells you in one line what to install.
 
 `demo` prints every secret (votes, nonces, trustee keys), because its data are synthetic and the arithmetic is the point. `run` hides secret lines unless you add `--show-secrets`.
