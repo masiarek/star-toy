@@ -6,7 +6,7 @@ Every private key, nonce and vote in it is a toy value, published so that you ca
 
 ## Why publishing them changes nothing
 
-The numbers are tiny (shortcut L-01 in the [specification](index.html)). With p = 2039, the private key behind any public key is found by trying at most 1,018 exponents:
+The numbers are tiny (shortcut L-01 in the [specification](FSD.md)). With p = 2039, the private key behind any public key is found by trying at most 1,018 exponents:
 
 ```bash
 python3 -c "print(next(x for x in range(1019) if pow(4, x, 2039) == 500))"
