@@ -144,6 +144,8 @@ Start at the top; each takes a few minutes.
 
 ## Where next
 
+[What do L-01 through L-16 mean?](LESSONS.md) Explore the toy’s shortcuts with worked examples.
+
 When the five steps feel easy, carry on with the lessons below.
 Builders and reviewers: see [BUILDING.md](BUILDING.md) for every command, and [FSD.md](FSD.md) for the full specification.
 

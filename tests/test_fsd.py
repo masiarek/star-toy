@@ -18,6 +18,19 @@ class Traceability(unittest.TestCase):
         for sid in SHORTCUTS:
             self.assertIn(sid, FSD)
 
+    def test_shortcut_guide(self):
+        guide = (ROOT / "LESSONS.md").read_text(encoding="utf-8")
+        for sid in SHORTCUTS:
+            self.assertIn(f"[`{sid}`](LESSONS.md#{sid.lower()})", FSD)
+            self.assertEqual(guide.count(f'<a id="{sid.lower()}"></a>'), 1)
+        for link in re.findall(r"\]\(([^)]+)\)", guide):
+            if link.startswith(("https://", "http://")):
+                continue
+            path, _, anchor = link.partition("#")
+            target = (ROOT / path).read_text(encoding="utf-8") if path else guide
+            if anchor:
+                self.assertIn(f'<a id="{anchor}"></a>', target)
+
     def test_every_scenario_is_described(self):
         for path in (ROOT / "scenarios").glob("*.toml"):
             names = {path.stem, re.sub(r"[a-c]$", "", path.stem)}  # S10a-c are described as S10
