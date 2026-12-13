@@ -38,6 +38,13 @@ class Traceability(unittest.TestCase):
             for at in re.findall(r"AT\d\d", targets):
                 self.assertIn(at, defined, req)
 
+    def test_lesson_navigation(self):
+        for number in range(7):
+            self.assertIn(f"](#lesson-{number})", FSD)
+            self.assertEqual(FSD.count(f'<a id="lesson-{number}"></a>'), 1)
+        for page in ("README.md", "index.html"):
+            self.assertIn("FSD.md#lessons", (ROOT / page).read_text(encoding="utf-8"))
+
     def test_anchors_and_relative_links(self):
         anchors = ids(r'<a id="([^"]+)"></a>', FSD)
         for target in re.findall(r"\]\(#([^)]+)\)", FSD):
