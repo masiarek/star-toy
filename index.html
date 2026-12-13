@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learn homomorphic encryption with STAR voting | STAR Toy</title>
+<meta name="description" content="Add encrypted votes in a free interactive ElGamal lesson. Change two scores, multiply encrypted pairs and uncover the total. No installation required.">
+<link rel="canonical" href="https://masiarek.github.io/star-toy/">
+<style>
+*{box-sizing:border-box}body{background:#f6f3fb;color:#28163f;margin:0;font:17px/1.55 system-ui}
+main{max-width:940px;margin:auto;padding:24px 5% 42px}nav,footer{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;padding:10px 0 22px}
+a{color:#532589;text-underline-offset:4px}header{background:#341657;color:white;padding:clamp(20px,5vw,46px);border-radius:22px}
+h1{font:normal clamp(34px,5vw,54px)/1.08 Georgia;margin:14px 0}p{max-width:60ch}small{color:#ffda7e;letter-spacing:.12em;font-weight:700}
+.start{display:inline-block;background:#ffcf61;color:#30134e;padding:12px 18px;border-radius:10px;font-weight:700;text-decoration:none}
+.start:hover{text-decoration:underline}ol{padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;list-style:none}
+li{background:white;padding:18px;border-radius:14px}strong{display:block;font: bold 23px Georgia;margin:8px 0;color:#572688}h2{font-size:23px}
+</style>
+</head>
+<body><main>
+<nav><b>STAR Toy</b><a href="https://github.com/masiarek/star-toy">Explore on GitHub ↗</a></nav>
+<header>
+<small>HOMOMORPHIC ENCRYPTION</small>
+<h1>Can you count votes without opening each ballot?</h1>
+<p>Give one candidate two scores. Encrypt each score, combine the pairs and open the total. See every calculation in your browser.</p>
+<a class="start" href="he.html">Try the five-minute lab →</a>
+</header>
+<h2>Why does multiplication add scores?</h2>
+<p>In exponential ElGamal, each score becomes an exponent. Multiplying powers adds their exponents. Encryption hides each power behind a factor that the trustee can remove from the combined result.</p>
+<ol>
+<li>01 · Voters<strong>2 and 3</strong>The scores become encrypted pairs (12, 2) and (8, 16).</li>
+<li>02 · Counter<strong>(4, 9)</strong>Multiply matching entries. Divide 96 and 32 by 23 and keep the remainders.</li>
+<li>03 · Trustee<strong>5 points</strong>Remove the combined mask to get 12. The fifth power of 4 leaves remainder 12 when divided by 23.</li>
+</ol>
+<h2>From two scores to a STAR election</h2>
+<p>In Score Then Automatic Runoff voting, the two highest scorers advance. Can you tell who wins from their totals alone? Try the runoff puzzle and explore ElectionGuard concepts in the <a href="https://github.com/masiarek/star-toy#readme">Python walkthrough</a>.</p>
+<p>For learning only. The numbers are deliberately tiny and every role is visible. Use fictional votes.</p>
+<footer><a href="https://github.com/masiarek/star-toy/blob/main/FSD.md">Functional specification</a><a href="https://github.com/masiarek/star-toy/issues">Ask a question</a></footer>
+</main></body></html>

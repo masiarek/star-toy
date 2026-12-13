@@ -1,4 +1,6 @@
-# Welcome to STAR toy
+# STAR Toy · Learn homomorphic encryption with STAR voting
+
+[Visit the website](https://masiarek.github.io/star-toy/) · [Try the interactive encryption lab](https://masiarek.github.io/star-toy/he.html)
 
 This is a small, safe playground for one big idea: **counting votes without opening anyone's ballot.**
 You don't need any cryptography or programming background.
