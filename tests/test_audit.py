@@ -145,6 +145,13 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(cli("params", "check", "2039", "1019", "4")[0], 0)
         self.assertEqual(cli("params", "check", "23", "11", "5")[0], 2)
 
+    def test_missing_record_says_how_to_make_it(self):
+        out, errors = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(errors):
+            code = main(["audit", str(self.tmp / "S5" / "public.json")])
+        self.assertEqual(code, 2)
+        self.assertIn(f"./star-toy run scenarios/S5.toml --out {self.tmp / 'S5'}", errors.getvalue())
+
     def test_never_overwrite_reference(self):
         code, _ = cli("run", str(ROOT / "scenarios" / "S2.toml"), "--out", str(ROOT / "expected"), "--quiet")
         self.assertEqual(code, 2)

@@ -137,11 +137,23 @@ def cmd_run_all(args) -> int:
     return worst
 
 
+def cannot_read(path, e) -> None:
+    """Report an unreadable record; for a missing one, say which command writes it."""
+    msg = f"cannot read {path}: {e.strerror or e}"
+    if isinstance(e, FileNotFoundError):
+        folder = Path(path).parent if Path(path).parent.name else Path("out/S2")
+        guess = ROOT / "scenarios" / f"{folder.name}.toml"
+        fixture = f"scenarios/{guess.name}" if guess.exists() else "scenarios/S2.toml"
+        msg += ("\n  'run' writes the public record. Run the election first, for example:"
+                f"\n  ./star-toy run {fixture} --out {folder}")
+    err(msg)
+
+
 def cmd_audit(args) -> int:
     try:
         rec = read_public(args.public)
     except OSError as e:
-        err(f"cannot read {args.public}: {e.strerror or e}")
+        cannot_read(args.public, e)
         return 2
     except RecordFormatError as e:
         print(f"A01 FAIL file: {e}")
@@ -194,7 +206,7 @@ def cmd_replay(args) -> int:
         data = Path(args.public).read_bytes()
         published = read_public(args.public)
     except OSError as e:
-        err(f"cannot read {args.public}: {e.strerror or e}")
+        cannot_read(args.public, e)
         return 2
     except RecordFormatError as e:
         print(f"public consistency: FAIL ({e})")
