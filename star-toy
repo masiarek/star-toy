@@ -1,9 +1,19 @@
 #!/usr/bin/env python3
 """Run the STAR toy from this folder: ./star-toy demo"""
+import os
+import shutil
 import sys
 from pathlib import Path
 
+if sys.version_info < (3, 11) and not os.environ.get("STAR_TOY_REEXEC"):
+    # The python3 found first on PATH is too old: look for a newer one before giving up.
+    for minor in range(20, 10, -1):
+        newer = shutil.which("python3." + str(minor))
+        if newer:
+            os.environ["STAR_TOY_REEXEC"] = "1"
+            os.execv(newer, [newer, __file__] + sys.argv[1:])
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from star_toy.cli import main  # noqa: E402
+from star_toy.cli import main  # noqa: E402  (star_toy refuses an old Python in one line)
 
 sys.exit(main())

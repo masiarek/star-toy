@@ -409,16 +409,13 @@ def run_election(fx: Fixture, absent=()) -> Run:
     tr.say("lesson", "PUBLIC lines are what anyone sees on the board. SECRET lines are known only to one "
                      "voter's device, one trustee or the test harness.", level=2)
     tr.shortcut("L-03", "private trace")
-    if fx.expect:
-        tr.say("harness", "Expected (test harness): " + ", ".join(f"{k} = {v}" for k, v in fx.expect.items()), level=2)
-    cast_rows = [b.scores for b in fx.ballots if b.decision == "cast"]
     for b in fx.ballots:
         tr.secret(f"voter {b.label}", f"intends {', '.join(f'{c} {s}' for c, s in zip(cands, b.scores))} "
                                       f"and will {b.decision}" + (f" (device fault: {b.cheat.text})" if b.cheat else "") + ".",
                   level=2)
-    o_totals, o_decision = plain_star(cast_rows, n)
-    tr.secret("lesson", "Plain count of the intended scores of every cast attempt: "
-              + describe(cands, o_totals, o_decision) + ". Predict before you read on.", level=1)
+    tr.say("lesson", "Predict before you read on: which two candidates reach the runoff, who wins it, and which "
+                     "voters have no preference between the finalists? Stage 10 shows the plain count to check "
+                     "your answer.", level=1)
 
     # 02 Configure -----------------------------------------------------------------------
     tr.stage("02 Configure")
@@ -628,7 +625,7 @@ def run_election(fx: Fixture, absent=()) -> Run:
     encoded_rows = [a.encoded[:n] for a in counted]
     i_totals = [sum(r[k] for r in intended_rows) for k in range(n)] if counted else None
     e_totals = [sum(r[k] for r in encoded_rows) for k in range(n)] if counted else None
-    tr.secret("lesson", f"Totals meant by the voters of counted ballots: {i_totals}. Totals encoded by the "
+    tr.secret("lesson", f"Check your prediction from stage 01. Totals meant by the voters of counted ballots: {i_totals}. Totals encoded by the "
                         f"devices: {e_totals}. Totals reported: {result['totals']}.", level=1)
     divergence = None
     for a in box.attempts:

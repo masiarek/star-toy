@@ -21,7 +21,9 @@ python3.15 star-toy learn --reveal
 
 ## Run it
 
-Python 3.11 or newer, standard library only: nothing to install.
+Python 3.11 or newer (3.15 recommended), standard library only: nothing to install. If the `python3` on your PATH is older, `./star-toy` switches to the newest `python3.x` it finds, or tells you in one line what to install.
+
+`demo` prints every secret (votes, nonces, trustee keys), because its data are synthetic and the arithmetic is the point. `run` hides secret lines unless you add `--show-secrets`.
 
 ```bash
 ./star-toy demo
