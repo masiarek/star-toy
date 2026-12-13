@@ -6,7 +6,7 @@ A toy for learning homomorphic vote counting: a STAR election in which every sco
 >
 > **The private keys in this repository are published on purpose.** They are toy keys that anyone can recompute from the public keys in a millisecond, so hiding them would protect nothing. See [SECURITY.md](SECURITY.md). How we work together: [AGENTS.md](AGENTS.md).
 
-The specification is [FSD.md](FSD.md) (Revision 3). [revision-2.html](revision-2.html) and [SPEC.md](SPEC.md) (draft 1) are kept as history.
+The specification is [FSD.md](FSD.md) (Revision 3). Earlier versions are in the git history.
 
 ## Start with homomorphic encryption
 

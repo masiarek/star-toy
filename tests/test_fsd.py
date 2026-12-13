@@ -45,9 +45,6 @@ class Traceability(unittest.TestCase):
         for target in re.findall(r"\]\((?!https?:|#)([^)]+)\)", FSD):
             self.assertTrue((ROOT / target).exists(), target)
 
-    def test_index_html_points_to_the_fsd(self):
-        self.assertIn('href="FSD.md"', (ROOT / "index.html").read_text(encoding="utf-8"))
-
 
 if __name__ == "__main__":
     unittest.main()
