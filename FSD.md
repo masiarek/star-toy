@@ -770,11 +770,11 @@ A proof that each counter is a bit alone does not establish consistency with the
 
 ## 11 Reading guide
 
-- STAR voter guide covers scoring and automatic runoff.
+- [STAR voter guide](https://www.starvoting.org/voters_guide) covers scoring and automatic runoff.
   Equal preferences explains neutral ballots.
-- STAR tie guidance gives context for the intentionally abbreviated toy-v1 policy.
-- Helios v3 verification specification illustrates public verification, election data and trustee evidence.
-- ElectionGuard specifications provide further reading on challenge disclosures and verifiable election records.
+- STAR tie guidance ([official rules](https://www.starvoting.org/technical_specifications) and [the full tie-breaking chain](https://masiarek.github.io/star-voting-library/01_STAR/01_Learn/Tie_Breaking_STAR/tie_breaking.html)) gives context for the intentionally abbreviated toy-v1 policy.
+- Helios v3 verification specification ([Helios Voting](https://vote.heliosvoting.org/)) illustrates public verification, election data and trustee evidence.
+- [ElectionGuard specifications](https://electionguard.vote/spec/) provide further reading on challenge disclosures and verifiable election records.
   This toy defines its own encoding, hashes, opening policy and record.
 - Your ElectionGuard 2.1 study pages: see the table in the [ElectionGuard appendix](#r3).
 - Not in this repository: the tutorial *Counting STAR votes without opening a single ballot*, which this toy follows, and *Stepping stones to cryptography* (remainders, powers, inverses).
