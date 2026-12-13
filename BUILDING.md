@@ -42,7 +42,7 @@ Other commands:
 
 | Command | What it does |
 |---|---|
-| `./star-toy params check 2039 1019 4` | Checks a group and prints its capacity and nonce budget |
+| `./star-toy params check 2039 1019 4` | Explains wraparound and shows the limits on attempted and counted ballots for each mode and candidate count |
 | `./star-toy replay scenarios/S6c.toml out/S6c/public.json` | Privileged replay: checks byte reproduction, voter intent, ballot validity and outcome |
 | `./star-toy run scenarios/S2.toml --out out/x --absent T3` | Lesson 4: one trustee does not answer, so nothing can be opened (exit 2) |
 | `./star-toy chance 0.1 1 10 20` | S8: the chance that random challenges catch a faulty device |

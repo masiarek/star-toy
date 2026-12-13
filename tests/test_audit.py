@@ -145,6 +145,27 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(cli("params", "check", "2039", "1019", "4")[0], 0)
         self.assertEqual(cli("params", "check", "23", "11", "5")[0], 2)
 
+    def test_parameter_lesson(self):
+        for p, q, g in [(2039, 1019, 4), (23, 11, 4), (59183, 127, 32616)]:
+            with self.subTest(q=q):
+                code, text = cli("params", "check", str(p), str(q), str(g))
+                self.assertEqual(code, 0)
+                rows = text.split("Max counted\n", 1)[1].splitlines()[:8]
+                table = [row.split() for row in rows]
+                expected = []
+                for n in range(2, 6):
+                    for mode, cost in [("scores", n), ("pairwise", n*n)]:
+                        attempts = (q - 1) // cost
+                        counted = min(attempts, (q - 1) // 5)
+                        expected.append(list(map(str, [n, mode, cost, attempts, counted])))
+                self.assertEqual(table, expected)
+                self.assertIn("LESSONS.md#l-02", text)
+                self.assertIn("LESSONS.md#l-10", text)
+        _, text = cli("params", "check", "2039", "1019", "4")
+        self.assertIn("1018 ÷ 9 gives 113 complete attempts", text)
+        self.assertIn("203 × 5 = 1015  OK", text)
+        self.assertIn("204 × 5 = 1020  WRAPS to 1", text)
+
     def test_missing_record_says_how_to_make_it(self):
         out, errors = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(errors):
