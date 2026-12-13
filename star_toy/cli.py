@@ -259,6 +259,13 @@ def cmd_chance(args) -> int:
     return 0
 
 
+def cmd_learn(args) -> int:
+    from .learn import runoff_lesson
+
+    print(runoff_lesson(args.reveal))
+    return 0
+
+
 def cmd_demo(args) -> int:
     run, code = simulate(DEMO_FIXTURE)
     if run is None:
@@ -272,6 +279,10 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="star-toy", description="A toy for learning homomorphic vote counting "
                                  "with STAR voting. Totally insecure, for learning only.")
     sub = ap.add_subparsers(dest="command", required=True)
+
+    lesson = sub.add_parser("learn", help="predict two STAR runoffs with identical score totals")
+    lesson.add_argument("--reveal", action="store_true", help="show the worked answers")
+    lesson.set_defaults(func=cmd_learn)
 
     d = sub.add_parser("demo", help="run the packaged S2 scenario and print the full lesson (writes nothing)")
     d.add_argument("--trace", choices=("summary", "steps", "full"), default="full")
