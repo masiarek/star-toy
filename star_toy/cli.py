@@ -273,7 +273,8 @@ def main(argv=None) -> int:
                                  "with STAR voting. Totally insecure, for learning only.")
     sub = ap.add_subparsers(dest="command", required=True)
 
-    d = sub.add_parser("demo", help="run the packaged S2 scenario and print the full lesson (writes nothing)")
+    d = sub.add_parser("demo", help="run the built-in S2 scenario and print its full lesson with every secret shown "
+                                       "(synthetic data; writes nothing). 'run' hides secrets unless --show-secrets")
     d.add_argument("--trace", choices=("summary", "steps", "full"), default="full")
     d.set_defaults(func=cmd_demo)
 
