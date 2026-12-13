@@ -412,7 +412,7 @@ def run_election(fx: Fixture, absent=()) -> Run:
     for b in fx.ballots:
         tr.secret(f"voter {b.label}", f"intends {', '.join(f'{c} {s}' for c, s in zip(cands, b.scores))} "
                                       f"and will {b.decision}" + (f" (device fault: {b.cheat.text})" if b.cheat else "") + ".",
-                  level=2)
+                  level=1)  # the prediction question needs the ballots at every trace level
     tr.say("lesson", "Predict before you read on: which two candidates reach the runoff, who wins it, and which "
                      "voters have no preference between the finalists? Stage 10 shows the plain count to check "
                      "your answer.", level=1)

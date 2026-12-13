@@ -1,81 +1,110 @@
-# STAR toy
+# Welcome to STAR toy
 
-A toy for learning homomorphic vote counting: a STAR election in which every score is locked with exponential ElGamal, the server multiplies the locks to add the votes, and trustees open only the totals.
+This is a small, safe playground for one big idea: **counting votes without opening anyone's ballot.**
+You don't need any cryptography or programming background.
+If you can add, multiply and divide with a remainder, you can follow every step.
+Everything here is tiny and fake on purpose, so you can check it by hand.
 
-> **Totally insecure. For learning only.** The numbers are tiny, the nonces sit in the fixture file, and one program plays every role. Anyone with a fixture can read every vote. Never enter real votes or real keys.
->
-> **The private keys in this repository are published on purpose.** They are toy keys that anyone can recompute from the public keys in a millisecond, so hiding them would protect nothing. See [SECURITY.md](SECURITY.md). How we work together: [AGENTS.md](AGENTS.md).
+Go one step at a time.
+Each step says what to do, what you should see and what it means.
 
-The specification is [FSD.md](FSD.md) (Revision 3). Earlier versions are in the git history.
+## Step 1 · The idea, without any maths (2 minutes)
 
-## Start with homomorphic encryption
+Imagine every vote is a number sealed inside a locked box.
+These are special boxes: if you combine two locked boxes, the numbers inside are **added**, and the boxes stay locked.
+So a counter can add up every vote without opening a single box.
+At the end, only the box holding the **total** is opened, and several trustees must all help to open it.
 
-Open [he.html](he.html) locally in a browser. On macOS run `open he.html`.
-No server or installation needed. Multiply the two encrypted pairs, open
-the total, then change only B’s nonce and predict what stays the same.
-The initial values match the hand check in section 4 of the specification.
+That's all homomorphic encryption means here: you can do arithmetic on locked numbers.
 
-## Try a two-minute runoff puzzle
+## Step 2 · Add two scores in secret (5 minutes)
 
-Can you tell who won if A scored 10 and B scored 11? Run the first command
-and mark each synthetic ballot A, B or = on paper. Run the second to check
-your prediction. Both commands work offline and write no election files.
+**Do:** open `he.html` in a web browser.
+On a Mac, run `open he.html` in a terminal in this folder, or double-click the file.
+Nothing needs to be installed.
+
+**You should see:**
+
+| Who | What they have |
+|---|---|
+| Voter A, score 2 | the locked pair (12, 2) |
+| Voter B, score 3 | the locked pair (8, 16) |
+| Counter | multiplies the pairs: (12 × 8, 2 × 16) → (4, 9), keeping remainders after dividing by 23 |
+| Trustee | opens (4, 9) and gets **5** |
+
+**What it means:** 5 = 2 + 3, yet the counter never saw the 2 or the 3.
+Press "Change B's nonce": B's locked pair changes, but the total is still 5.
+The nonce is a random number that makes the same score look different each time it's locked.
+
+## Step 3 · Why the score totals are not enough (2 minutes)
+
+STAR voting has two rounds: add up the scores, then a runoff between the top two, where each voter counts once for the finalist they scored higher.
+
+**Do:** in a terminal in this folder, run:
 
 ```bash
-python3.15 star-toy learn
-python3.15 star-toy learn --reveal
+./star-toy learn
 ```
 
-## Run it
+**You should see:** two small elections.
+In both, A has 10 points and B has 11.
+Mark each voter A, B or = (no preference) on paper, and guess both winners.
+Then check:
 
-Python 3.11 or newer (3.15 recommended), standard library only: nothing to install. If the `python3` on your PATH is older, `./star-toy` switches to the newest `python3.x` it finds, or tells you in one line what to install.
+```bash
+./star-toy learn --reveal
+```
 
-`demo` prints every secret (votes, nonces, trustee keys), because its data are synthetic and the arithmetic is the point. `run` hides secret lines unless you add `--show-secrets`.
+**What it means:** with the same totals, A wins one election and B wins the other.
+The totals hide who preferred whom.
+So for every pair of candidates the toy also locks two yes/no numbers ("did this voter score A above C?" and "C above A?") and adds those in secret too.
+
+## Step 4 · Watch one small election (10 minutes)
+
+**Do:**
+
+```bash
+./star-toy demo --trace summary
+```
+
+It prints about 60 lines, in 10 stages.
+
+**What to look for:**
+
+1. **Stage 01:** three voters and their scores for A, B and C. Predict the winner before reading on.
+2. **Stage 08:** only the totals are opened: A 3, B 1, C 9. No single ballot is opened.
+3. **Stage 09:** C and A go to the runoff. Only the two "C above A?" and "A above C?" totals are opened: C 2, A 0. One voter scored them equally. **C wins.**
+4. **Stage 10:** the toy checks your prediction and audits the public record: CONSISTENT.
+
+**What it means:** a complete STAR election was decided while every individual ballot stayed locked.
+
+## Step 5 · See every calculation (when you're curious)
 
 ```bash
 ./star-toy demo
 ```
 
-```bash
-./star-toy run scenarios/S2.toml --out out/S2 --trace full --show-secrets
-```
+This is the same election with every multiplication and remainder shown (about 230 lines).
+You can check each line with a calculator.
 
-```bash
-./star-toy audit out/S2/public.json
-```
+## Words you will meet
 
-```bash
-./star-toy run --all scenarios --out out --quiet
-```
-
-```bash
-python3 -m unittest
-```
-
-Other commands:
-
-| Command | What it does |
+| Word | Meaning here |
 |---|---|
-| `./star-toy params check 2039 1019 4` | Checks a group and prints its capacity and nonce budget |
-| `./star-toy replay scenarios/S6c.toml out/S6c/public.json` | Privileged replay: checks byte reproduction, voter intent, ballot validity and outcome |
-| `./star-toy run scenarios/S2.toml --out out/x --absent T3` | Lesson 4: one trustee does not answer, so nothing can be opened (exit 2) |
-| `./star-toy chance 0.1 1 10 20` | S8: the chance that random challenges catch a faulty device |
+| lock (encrypt) | turn a score into a pair of numbers that hides it |
+| pair | the two numbers that make one locked score |
+| nonce | a random number used once when locking; it makes the same score look different each time |
+| mod 23 | keep the remainder after dividing by 23, like a clock with 23 hours |
+| trustee | one of several people who must all help to open a total |
+| runoff | STAR's second round between the two highest-scoring candidates |
+| receipt | a short code a voter can use to find their locked ballot on the public board |
 
-`--trace` is `summary` (default), `steps` or `full`. Without `--show-secrets`, secret lines are hidden at every level.
+## Where next
 
-## What a run writes
+When the five steps feel easy, carry on with the lessons below.
+Builders and reviewers: see [BUILDING.md](BUILDING.md) for every command, and [FSD.md](FSD.md) for the full specification.
 
-| File | Who may see it |
-|---|---|
-| `out/S2/public.json` | Everyone. The bulletin board record (canonical JSON). `audit` needs only this file. |
-| `out/S2/public.txt` | Everyone. The same record and its audit in plain words, with the shortcut list. |
-| `out/S2/audit.json` | Everyone. Checks A01–A09, each PASS, FAIL, FINDING, NOT_VERIFIED or NOT_APPLICABLE. |
-| `out/S2/private/lesson.txt` | You. The ten-stage lesson; secrets appear only with `--show-secrets`. |
-| `out/S2/private/private-trace.jsonl` | You. Every event as JSON, written only with `--show-secrets`. |
-
-Exit codes: 0 expectations met, 1 expectation mismatch, 2 invalid input or an opening that cannot happen, 3 inconsistent public evidence.
-
-## The lessons
+### Lessons for going deeper
 
 | Lesson | Try |
 |---|---|
@@ -85,46 +114,8 @@ Exit codes: 0 expectations met, 1 expectation mismatch, 2 invalid input or an op
 | 5 STAR | Compare S1 (scores mode: 3 ballots opened) with S2 (pairwise: none opened), then S3 |
 | 6 Audit | Audit S5 and S6c. Predict what the public auditor misses, then run `replay` |
 
-## Scenarios
 
-| File | Lesson |
-|---|---|
-| S1 | Scores only: finding the runoff opens every ballot |
-| S2 | Your fixture: three voters, pairwise. Byte-exact reference in `expected/S2.public.json` |
-| S2-EG | S2 in the ElectionGuard form with the group from your study pages (p = 59183, K = 16191) |
-| S3, S4 | Runoff reversal; runoff tie broken by score total |
-| S5, S7 | Challenges: honest, a swap the voter must spot, a lie anyone can spot; the observer's view |
-| S6a–c | Device faults: an impossible count, a privileged check, a plausible flip that changes the winner |
-| S9, S10a–c | Cutoff tie, true tie, three-way tie, no ballots |
 
-## Fixture format
-
-One TOML file is one election (see `scenarios/S2.toml`). Unknown fields are rejected, and the whole file is checked before anything is encrypted. On top of Revision 2 there is one optional field:
-
-- `form = "electionguard"` locks with (α, β) = (g^ξ, K^(σ+ξ)), the form on your ElectionGuard pages. The default is `"tutorial"`: (g^r, g^m·h^r).
-
-Device faults go in `cheat`: `swap:A:C`, `swap-and-lie:A:C`, `score:A:50` or `counter:A>C:50`.
-
-## Choices the spec left open
-
-- **Opening `slot`.** In `public.json`, `openings[].slot` is the slot name (`"A>C"`), not its index.
-- **Record fields.** The top-level fields are `aggregates`, `ballots`, `manifest`, `manifest_hash`, `openings` and `result`.
-- **Group check.** Any prime q dividing p − 1 is accepted, not only q = (p − 1)/2. This lets the toy use the ElectionGuard toy group.
-
-The first 1,000 characters of `expected/S2.public.json` match the reference you pasted. If your full file differs after that, the difference is in these choices.
-
-## Layout
-
-```
-star_toy/arith.py      powers, inverses, decoding: the maths, small enough to check by hand
-star_toy/fixture.py    loading and validating a fixture
-star_toy/election.py   devices, ballot box, trustees, counting and the STAR rules (the producer)
-star_toy/audit.py      the independent auditor, written separately from the producer
-star_toy/record.py     canonical JSON, hashes and receipt codes (the only code they share, with arith.py)
-star_toy/trace.py      lesson events, rendered as text and JSONL
-star_toy/shortcuts.py  the shortcut register L-01 to L-16
-star_toy/report.py     public.txt
-star_toy/cli.py        the commands
-```
-
-A Rust port can use the same fixtures and must reproduce `expected/*.public.json` byte for byte.
+> [!WARNING]
+> **For learning only, and insecure on purpose.** Never enter real votes or real keys.
+> The private keys in this repository are published on purpose: anyone can recompute them in a millisecond ([SECURITY.md](SECURITY.md)).

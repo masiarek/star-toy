@@ -43,7 +43,7 @@ class Traceability(unittest.TestCase):
         for target in re.findall(r"\]\(#([^)]+)\)", FSD):
             self.assertIn(target, anchors)
         for target in re.findall(r"\]\((?!https?:|#)([^)]+)\)", FSD):
-            self.assertTrue((ROOT / target).exists(), target)
+            self.assertTrue((ROOT / target.split("#")[0]).exists(), target)
 
 
 if __name__ == "__main__":

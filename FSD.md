@@ -2,9 +2,13 @@
 
 **Functional specification · Revision 3**
 
-[Try homomorphic encryption · Add two scores in secret →](he.html)
+STAR Toy is a small program for learning how an election can be counted without opening anyone's ballot.
+Each score is locked with a number trick called exponential ElGamal.
+Multiplying the locked scores adds the votes inside the locks, and trustees then open only the totals.
+Everything is tiny and fake on purpose, so you can check every step by hand.
 
-13 December 2026 · Revision 2 plus ElectionGuard alignment · Builds on the tutorial *Counting STAR votes without opening a single ballot* and your ElectionGuard 2.1 study pages
+New here? Start with the step-by-step [welcome page](README.md), then [Start here](#start) below.
+The [ElectionGuard appendix](#r3) is for readers who know Revision 2 or the ElectionGuard study pages.
 
 > [!WARNING]
 > **Educational use only.** All people, votes, keys and nonces are fictional.
@@ -12,104 +16,7 @@
 > Even the public examples use trivially small groups.
 > Never enter real voter information or real keys.
 
-**Contents:** [New in Rev 3](#r3) · [Start here](#start) · [Shortcuts](#shortcuts) · [1 Goals](#s1) · [2 Inventory](#s2) · [3 Inputs](#s3) · [4 Arithmetic](#s4) · [5 Counting](#s5) · [6 Challenge](#s6) · [7 Reporting](#s7) · [8 Record and audit](#s8) · [9 Scenarios](#s9) · [10 Acceptance](#s10) · [11 Reading](#s11)
-
-<a id="r3"></a>
-
-## New in Revision 3: ElectionGuard alignment
-
-Revision 3 keeps every Revision 2 requirement, the `S2.toml` fixture (p = 2039) and its byte-exact public record.
-It adds one optional fixture field, `form`, so the same program also runs in the ElectionGuard 2.1 ciphertext form with the toy group from your study pages.
-Hub page: [ElectionGuard - nonces](https://docs.google.com/document/d/1_LFCdFfiUSnOqaz9Q21jaAjXisZrpxGexUffGQqL18Q/edit).
-Earlier versions are in the git history (links at the end of this page).
-
-### Changes from Revision 2
-
-| Topic | Revision 2 | Revision 3 |
-| --- | --- | --- |
-| Ciphertext form | Tutorial only: (a, b) = (g<sup>r</sup>, g<sup>m</sup>·h<sup>r</sup>) | Optional `form = "electionguard"`: (α, β) = (g<sup>ξ</sup>, K<sup>σ+ξ</sup>). The score sits on K, so decoding counts powers of K. Without the field the form is `tutorial`, so `S2.toml` is unchanged. |
-| Group check | q = (p − 1)/2, a safe prime | Any prime q dividing p − 1. This accepts p = 59183 = 466·127 + 1 from your pages. New preset toy-eg (59183, 127, 32616). |
-| Capacity at q = 127 | — | 5M < 127, so at most 25 counted ballots. Nonce budget 126 slots: 14 three-candidate pairwise attempts. |
-| Manifest | Exactly 14 fields | The same 14 fields. A 15th field, `form`, appears only for the ElectionGuard form, so S2's bytes do not change. |
-| S2 receipts | Given but not checkable from the page | Reproduced from `S2.toml`. The manifest title is "Three voters, pairwise". |
-| Tests | TC-U01–12 | Adds TC-U05-EG and TC-U12-EG, plus TC-U13 nonce reuse, TC-U14 rogue key, TC-U15 2-of-3 threshold and TC-U16 derived nonces, all with numbers from your pages. |
-| Shortcuts | L-01–L-15 | Adds L-16: only the ciphertext form follows ElectionGuard. |
-| Scenarios | S1–S10 | Adds S2-EG, the S2 votes in the ElectionGuard form. |
-
-### Same idea, the letters on your pages
-
-| On your pages | Fixture and record | Meaning | S2-EG value |
-| --- | --- | --- | --- |
-| p, q, g | `p`, `q`, `g` | Clock size, steps before powers of g repeat, repeated multiplier | 59183, 127, 32616 |
-| s<sub>i</sub> | `trustees[i].x` | Guardian i's secret | 5, 9, 4 (sum s = 18) |
-| K<sub>i</sub> = g<sup>s<sub>i</sub></sup> | `trustees[i].expected_h` | Guardian i's public key | 821, 54328, 59105 |
-| K = ∏K<sub>i</sub> = g<sup>s</sup> | `joint_h` | Election public key. Nobody holds s. | 16191 = g<sup>18</sup> |
-| σ | `scores` and counters | Selection value: a score 0–5 or a comparison 0/1 | v1 = 3, 1, 3 |
-| ξ | `nonces` | One fresh nonce per slot | 20, 21, …, 46 |
-| (α, β) | `pairs` [a, b] | Ciphertext | v1/A = (9104, 6461) |
-| M<sub>i</sub> = A<sup>s<sub>i</sub></sup> | `openings[].shares` | Partial decryption by guardian i | see S2-EG checkpoints |
-
-### Your ten study pages in this toy
-
-| Page | Where it appears | Status |
-| --- | --- | --- |
-| [ElectionGuard 2.1 - study map](https://docs.google.com/document/d/1EEZtVqBP49wJ2Dd_L7li5IpV3VbLkq5I4YizZx0Yv0U/edit) | Reading order for lessons 1–6 | Core |
-| [Ciphertexts](https://docs.google.com/document/d/1sJFYDS-fP9u6zh0M3_TZAUsbKz-lgfE64ljBJRHfMFM/edit) | R-MATH-02 ElectionGuard form; TC-U05-EG (three voters → 2) | Core |
-| [ElectionGuard - ballot encryption and nonces](https://docs.google.com/document/d/1d2woi33mZb8uKSVcyLKnrj271CXOKMscRJxDEs-Z5x4/edit) | R-BAL-01, one nonce per slot; TC-U13 nonce reuse | Core; derived nonces (TC-U16) in M5 |
-| [ElectionGuard - key generation (key ceremony)](https://docs.google.com/document/d/1RM5D3ZFZ5m4HRyoENWL-c-Bt0a-HlX9Pt-TZevOmvCY/edit) | Trustees = guardians G1–G3; TC-U14 rogue key; TC-U15 2-of-3 | Core n-of-n; threshold in M5 |
-| [Challenged ballots (Benaloh challenge)](https://docs.google.com/document/d/1obNAO-V8ts91aBdaMJla4QTaGFYPtxIbq0SHQgqIfiA/edit) | R-CHL-01, S5, S7, S8 | Core |
-| [ElectionGuard - challenged ballots and decryption with nonces](https://docs.google.com/document/d/1L3mUpuPE66hhVPpO4zn9C7HAsW-c-2A0hllJ0ol02w8/edit) | Challenge check β·(K<sup>ξ</sup>)<sup>−1</sup> = K<sup>σ</sup> | Core; the toy reveals every nonce, ElectionGuard the ballot nonce (L-02, L-16) |
-| [ElectionGuard - hash function H and domain separation](https://docs.google.com/document/d/1NirnTbfoH8eqdLlpFMyy1RJjw1zH0sArJCR4OotaqfI/edit) | Manifest hash, ballot hash, receipt code | Shortcut L-16: plain SHA-256 of canonical JSON |
-| [ElectionGuard - proofs of ballot correctness (range proofs)](https://docs.google.com/document/d/1AaP_z30yrKlKBhoewbt8gZCwxKjH26qo7Yq51QJiO7c/edit) | Would replace the privileged `rule_check` | Later (M6); L-05 until then |
-| [ElectionGuard - signed hashed ElGamal and contest data](https://docs.google.com/document/d/1bdaHjo6FeeEbetbvMTzW8KnpnKC0dXCwtEEGg-diPv4/edit) | Encrypted ballot nonce, contest data | Out of scope (L-16) |
-| [ElectionGuard - pre-encrypted ballots and short codes](https://docs.google.com/document/d/1m2uhRhZeywzSKztPKHdUnDVOJ67ngJ-pmYXeXRZEPGM/edit) | — | Out of scope |
-
-#### R-EG-01 → AT03, AT11
-
-With `form = "electionguard"`, lock σ with ξ as α = g<sup>ξ</sup>, β = K<sup>σ</sup>·K<sup>ξ</sup> = K<sup>σ+ξ</sup>, where K is the joint key.
-Aggregation, trustee contributions M<sub>i</sub> = A<sup>s<sub>i</sub></sup> and the mask removal are unchanged.
-Decode by powers of K, not g.
-Add `"form":"electionguard"` to the manifest.
-Emit shortcut L-16 at Configure.
-Everything else in this document applies unchanged.
-
-> [!NOTE]
-> **ElectionGuard checks • from your pages**
->
-> - **TC-U05-EG** (Ciphertexts page).
->   Encrypt three yes/no votes: Enc(1, 20) = (9104, 17792), Enc(0, 33) = (6461, 23442), Enc(1, 50) = (14100, 9781).
->   Their product is (17614, 3465), and 17614 = g<sup>103</sup>.
->   The contributions 49450, 37194 and 10990 multiply to 50194.
->   The inverse is 33690.
->   Unmasking gives 26974 = K<sup>2</sup>, so the tally is 2.
-> - **TC-U12-EG**.
->   Computing G1's contribution with 6 instead of 5 gives diagnostic 88.
->   Omitting G3 gives 39.
->   Both exceed 3, the largest honest total.
-> - **TC-U13 nonce reuse**.
->   Enc(0, 20) = (9104, 2070) and Enc(1, 20) = (9104, 17792).
->   The equal α shows the reuse. 17792 / 2070 = 16191 = K<sup>1</sup>, so the votes differ by 1, and no secret is needed to see it.
-> - **TC-U14 rogue key**.
->   G3 waits for K<sub>1</sub> and K<sub>2</sub>, then publishes K<sub>3</sub>′ = g<sup>50</sup>/(K<sub>1</sub>K<sub>2</sub>) = 26974.
->   The joint key becomes 14100 = g<sup>50</sup>.
->   Then Enc′(1, 20) = (9104, 40496), and G3 alone opens it: 40496 / 9104<sup>50</sup> = 14100 = K′<sup>1</sup>.
->   Proofs of key possession (L-04) are the defence.
-> - **TC-U15 2-of-3 threshold** (M5).
->   The shares are z = 39, 60, 81 of P(x) = 18 + 21x.
->   Lagrange weights at 0 (mod 127) are 65, 63 for (1, 3); 3, 125 for (2, 3); and 2, 126 for (1, 2).
->   The partials 17614<sup>z</sup> are 50129, 55199 and 14837.
->   Every pair combines to 50194, so the tally is 2.
-> - **TC-U16 derived nonces** (M5).
->   With ξ = 113 and 75, derived on your Nonces page, Enc(1, 113) = (34093, 9104) and Enc(0, 75) = (48359, 50129).
-
-> [!TIP]
-> **Look closely • consecutive nonces leak (L-02)**
->
-> In S2-EG v1, A>B (σ = 1, ξ = 23) and B>A (σ = 0, ξ = 24) both have β = 33690, because 1 + 23 = 0 + 24.
-> C and A>C share β = 44262 (3 + 22 = 0 + 25).
-> Each α is the previous α times g: 35819 × 32616 mod 59183 = 84.
-> So anyone can see that the nonces are consecutive and compare the selections.
-> The full private lesson shall point out repeated α steps and equal β values within a ballot.
+**Contents:** [Start here](#start) · [Shortcuts](#shortcuts) · [1 Goals](#s1) · [2 Inventory](#s2) · [3 Inputs](#s3) · [4 Arithmetic](#s4) · [5 Counting](#s5) · [6 Challenge](#s6) · [7 Reporting](#s7) · [8 Record and audit](#s8) · [9 Scenarios](#s9) · [10 Acceptance](#s10) · [11 Reading](#s11) · [Appendix: ElectionGuard](#r3)
 
 <a id="start"></a>
 
@@ -869,7 +776,7 @@ A proof that each counter is a bit alone does not establish consistency with the
 - Helios v3 verification specification illustrates public verification, election data and trustee evidence.
 - ElectionGuard specifications provide further reading on challenge disclosures and verifiable election records.
   This toy defines its own encoding, hashes, opening policy and record.
-- Your ElectionGuard 2.1 study pages: see the table in [New in Revision 3](#r3).
+- Your ElectionGuard 2.1 study pages: see the table in the [ElectionGuard appendix](#r3).
 - Not in this repository: the tutorial *Counting STAR votes without opening a single ballot*, which this toy follows, and *Stepping stones to cryptography* (remainders, powers, inverses).
 
 ---
@@ -888,7 +795,106 @@ An auditor can identify exactly which claims remain unsupported even when every 
 > It recomputed every ElectionGuard number: the S2-EG checkpoints and receipts, TC-U05-EG, TC-U12-EG and TC-U13–16.
 > All match your pages where they appear there.
 
+<a id="r3"></a>
+
+## Appendix · ElectionGuard alignment (new in Revision 3)
+
+This appendix is for readers who know Revision 2 or the ElectionGuard 2.1 study pages.
+Revision 3 keeps every Revision 2 requirement, the `S2.toml` fixture (p = 2039) and its byte-exact public record.
+It adds one optional fixture field, `form`, so the same program also runs in the ElectionGuard 2.1 ciphertext form with the toy group from your study pages.
+Hub page: [ElectionGuard - nonces](https://docs.google.com/document/d/1_LFCdFfiUSnOqaz9Q21jaAjXisZrpxGexUffGQqL18Q/edit).
+Earlier versions are in the git history (links at the end of this page).
+
+### Changes from Revision 2
+
+| Topic | Revision 2 | Revision 3 |
+| --- | --- | --- |
+| Ciphertext form | Tutorial only: (a, b) = (g<sup>r</sup>, g<sup>m</sup>·h<sup>r</sup>) | Optional `form = "electionguard"`: (α, β) = (g<sup>ξ</sup>, K<sup>σ+ξ</sup>). The score sits on K, so decoding counts powers of K. Without the field the form is `tutorial`, so `S2.toml` is unchanged. |
+| Group check | q = (p − 1)/2, a safe prime | Any prime q dividing p − 1. This accepts p = 59183 = 466·127 + 1 from your pages. New preset toy-eg (59183, 127, 32616). |
+| Capacity at q = 127 | — | 5M < 127, so at most 25 counted ballots. Nonce budget 126 slots: 14 three-candidate pairwise attempts. |
+| Manifest | Exactly 14 fields | The same 14 fields. A 15th field, `form`, appears only for the ElectionGuard form, so S2's bytes do not change. |
+| S2 receipts | Given but not checkable from the page | Reproduced from `S2.toml`. The manifest title is "Three voters, pairwise". |
+| Tests | TC-U01–12 | Adds TC-U05-EG and TC-U12-EG, plus TC-U13 nonce reuse, TC-U14 rogue key, TC-U15 2-of-3 threshold and TC-U16 derived nonces, all with numbers from your pages. |
+| Shortcuts | L-01–L-15 | Adds L-16: only the ciphertext form follows ElectionGuard. |
+| Scenarios | S1–S10 | Adds S2-EG, the S2 votes in the ElectionGuard form. |
+
+### Same idea, the letters on your pages
+
+| On your pages | Fixture and record | Meaning | S2-EG value |
+| --- | --- | --- | --- |
+| p, q, g | `p`, `q`, `g` | Clock size, steps before powers of g repeat, repeated multiplier | 59183, 127, 32616 |
+| s<sub>i</sub> | `trustees[i].x` | Guardian i's secret | 5, 9, 4 (sum s = 18) |
+| K<sub>i</sub> = g<sup>s<sub>i</sub></sup> | `trustees[i].expected_h` | Guardian i's public key | 821, 54328, 59105 |
+| K = ∏K<sub>i</sub> = g<sup>s</sup> | `joint_h` | Election public key. Nobody holds s. | 16191 = g<sup>18</sup> |
+| σ | `scores` and counters | Selection value: a score 0–5 or a comparison 0/1 | v1 = 3, 1, 3 |
+| ξ | `nonces` | One fresh nonce per slot | 20, 21, …, 46 |
+| (α, β) | `pairs` [a, b] | Ciphertext | v1/A = (9104, 6461) |
+| M<sub>i</sub> = A<sup>s<sub>i</sub></sup> | `openings[].shares` | Partial decryption by guardian i | see S2-EG checkpoints |
+
+### Your ten study pages in this toy
+
+| Page | Where it appears | Status |
+| --- | --- | --- |
+| [ElectionGuard 2.1 - study map](https://docs.google.com/document/d/1EEZtVqBP49wJ2Dd_L7li5IpV3VbLkq5I4YizZx0Yv0U/edit) | Reading order for lessons 1–6 | Core |
+| [Ciphertexts](https://docs.google.com/document/d/1sJFYDS-fP9u6zh0M3_TZAUsbKz-lgfE64ljBJRHfMFM/edit) | R-MATH-02 ElectionGuard form; TC-U05-EG (three voters → 2) | Core |
+| [ElectionGuard - ballot encryption and nonces](https://docs.google.com/document/d/1d2woi33mZb8uKSVcyLKnrj271CXOKMscRJxDEs-Z5x4/edit) | R-BAL-01, one nonce per slot; TC-U13 nonce reuse | Core; derived nonces (TC-U16) in M5 |
+| [ElectionGuard - key generation (key ceremony)](https://docs.google.com/document/d/1RM5D3ZFZ5m4HRyoENWL-c-Bt0a-HlX9Pt-TZevOmvCY/edit) | Trustees = guardians G1–G3; TC-U14 rogue key; TC-U15 2-of-3 | Core n-of-n; threshold in M5 |
+| [Challenged ballots (Benaloh challenge)](https://docs.google.com/document/d/1obNAO-V8ts91aBdaMJla4QTaGFYPtxIbq0SHQgqIfiA/edit) | R-CHL-01, S5, S7, S8 | Core |
+| [ElectionGuard - challenged ballots and decryption with nonces](https://docs.google.com/document/d/1L3mUpuPE66hhVPpO4zn9C7HAsW-c-2A0hllJ0ol02w8/edit) | Challenge check β·(K<sup>ξ</sup>)<sup>−1</sup> = K<sup>σ</sup> | Core; the toy reveals every nonce, ElectionGuard the ballot nonce (L-02, L-16) |
+| [ElectionGuard - hash function H and domain separation](https://docs.google.com/document/d/1NirnTbfoH8eqdLlpFMyy1RJjw1zH0sArJCR4OotaqfI/edit) | Manifest hash, ballot hash, receipt code | Shortcut L-16: plain SHA-256 of canonical JSON |
+| [ElectionGuard - proofs of ballot correctness (range proofs)](https://docs.google.com/document/d/1AaP_z30yrKlKBhoewbt8gZCwxKjH26qo7Yq51QJiO7c/edit) | Would replace the privileged `rule_check` | Later (M6); L-05 until then |
+| [ElectionGuard - signed hashed ElGamal and contest data](https://docs.google.com/document/d/1bdaHjo6FeeEbetbvMTzW8KnpnKC0dXCwtEEGg-diPv4/edit) | Encrypted ballot nonce, contest data | Out of scope (L-16) |
+| [ElectionGuard - pre-encrypted ballots and short codes](https://docs.google.com/document/d/1m2uhRhZeywzSKztPKHdUnDVOJ67ngJ-pmYXeXRZEPGM/edit) | — | Out of scope |
+
+#### R-EG-01 → AT03, AT11
+
+With `form = "electionguard"`, lock σ with ξ as α = g<sup>ξ</sup>, β = K<sup>σ</sup>·K<sup>ξ</sup> = K<sup>σ+ξ</sup>, where K is the joint key.
+Aggregation, trustee contributions M<sub>i</sub> = A<sup>s<sub>i</sub></sup> and the mask removal are unchanged.
+Decode by powers of K, not g.
+Add `"form":"electionguard"` to the manifest.
+Emit shortcut L-16 at Configure.
+Everything else in this document applies unchanged.
+
+> [!NOTE]
+> **ElectionGuard checks • from your pages**
+>
+> - **TC-U05-EG** (Ciphertexts page).
+>   Encrypt three yes/no votes: Enc(1, 20) = (9104, 17792), Enc(0, 33) = (6461, 23442), Enc(1, 50) = (14100, 9781).
+>   Their product is (17614, 3465), and 17614 = g<sup>103</sup>.
+>   The contributions 49450, 37194 and 10990 multiply to 50194.
+>   The inverse is 33690.
+>   Unmasking gives 26974 = K<sup>2</sup>, so the tally is 2.
+> - **TC-U12-EG**.
+>   Computing G1's contribution with 6 instead of 5 gives diagnostic 88.
+>   Omitting G3 gives 39.
+>   Both exceed 3, the largest honest total.
+> - **TC-U13 nonce reuse**.
+>   Enc(0, 20) = (9104, 2070) and Enc(1, 20) = (9104, 17792).
+>   The equal α shows the reuse. 17792 / 2070 = 16191 = K<sup>1</sup>, so the votes differ by 1, and no secret is needed to see it.
+> - **TC-U14 rogue key**.
+>   G3 waits for K<sub>1</sub> and K<sub>2</sub>, then publishes K<sub>3</sub>′ = g<sup>50</sup>/(K<sub>1</sub>K<sub>2</sub>) = 26974.
+>   The joint key becomes 14100 = g<sup>50</sup>.
+>   Then Enc′(1, 20) = (9104, 40496), and G3 alone opens it: 40496 / 9104<sup>50</sup> = 14100 = K′<sup>1</sup>.
+>   Proofs of key possession (L-04) are the defence.
+> - **TC-U15 2-of-3 threshold** (M5).
+>   The shares are z = 39, 60, 81 of P(x) = 18 + 21x.
+>   Lagrange weights at 0 (mod 127) are 65, 63 for (1, 3); 3, 125 for (2, 3); and 2, 126 for (1, 2).
+>   The partials 17614<sup>z</sup> are 50129, 55199 and 14837.
+>   Every pair combines to 50194, so the tally is 2.
+> - **TC-U16 derived nonces** (M5).
+>   With ξ = 113 and 75, derived on your Nonces page, Enc(1, 113) = (34093, 9104) and Enc(0, 75) = (48359, 50129).
+
+> [!TIP]
+> **Look closely • consecutive nonces leak (L-02)**
+>
+> In S2-EG v1, A>B (σ = 1, ξ = 23) and B>A (σ = 0, ξ = 24) both have β = 33690, because 1 + 23 = 0 + 24.
+> C and A>C share β = 44262 (3 + 22 = 0 + 25).
+> Each α is the previous α times g: 35819 × 32616 mod 59183 = 84.
+> So anyone can see that the nonces are consecutive and compare the selections.
+> The full private lesson shall point out repeated α steps and equal β values within a ballot.
+
 ---
 
+13 December 2026 · Revision 2 plus ElectionGuard alignment · Builds on the tutorial *Counting STAR votes without opening a single ballot* and your ElectionGuard 2.1 study pages.
 Revision 3 adds the ElectionGuard alignment to Revision 2 (the ChatGPT library file "STAR Toy FSD").
 Earlier versions, in the git history: [Revision 3 as HTML](https://github.com/masiarek/star-toy/blob/a2707ac50bbe0240dda7304086a1e5e125d4d152/index.html), [Revision 2](https://github.com/masiarek/star-toy/blob/16c519868c7a0bc912214b079b05b5817d3aeaf8/revision-2.html) and [draft 1](https://github.com/masiarek/star-toy/blob/16c519868c7a0bc912214b079b05b5817d3aeaf8/SPEC.md).
