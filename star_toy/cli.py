@@ -273,7 +273,7 @@ def cmd_params(args) -> int:
     print(f"  The toy uses each nonce from 1 to {budget} at most once.")
     print("  Each encrypted score or comparison uses one nonce, even for zero.")
     print("  With 3 candidates, pairwise mode uses 3 scores + 6 comparisons = 9.")
-    print(f"  {budget} ÷ 9 gives {budget // 9} complete attempts with {budget % 9} unused nonces.")
+    print(f"  {budget} ÷ 9 gives {budget // 9} complete attempts with {budget % 9} left over.")
     print("  Challenged ballots use nonces but add no points.")
     print("\n  Candidates  Mode       Nonces/attempt  Max attempts  Max counted")
     for n in range(2, 6):
