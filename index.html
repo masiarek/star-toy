@@ -170,6 +170,24 @@ footer>*{max-width:760px;margin:0 auto}
 <p>Predict the remainder of 12×4 divided by 23. Then check it. The answer is 2 because 48 = 2×23 + 2. This is the next entry after 12 in the decoding table. If this makes sense, begin. If it feels unfamiliar, repeat with 4×4 and 16×4.</p>
 </div>
 
+<h3>Same totals, same winner?</h3>
+<p>In two elections A scores 10 and B scores 11. Both advance. Can you tell who won either runoff? Each voter gives one vote to the higher-rated finalist, regardless of the score gap. A tie gives neither finalist a vote.</p>
+<div class="tw"><table>
+<caption>Synthetic scores for A and B</caption>
+<thead><tr><th>Voter</th><th>X · A</th><th>X · B</th><th>Y · A</th><th>Y · B</th></tr></thead>
+<tbody>
+<tr><th>1</th><td>5</td><td>4</td><td>5</td><td>5</td></tr>
+<tr><th>2</th><td>5</td><td>4</td><td>5</td><td>5</td></tr>
+<tr><th>3</th><td>0</td><td>3</td><td>0</td><td>1</td></tr>
+</tbody></table></div>
+<p>Write A, B or = for each voter in each election. Predict both winners.</p>
+<details class="note"><summary>Check your predictions</summary>
+<p><b>X · A wins 2–1.</b> Voters 1 and 2 each prefer A by one point. Voter 3 prefers B by three points and gets one vote.</p>
+<p><b>Y · B wins 1–0.</b> Voters 1 and 2 rate both finalists equally. Voter 3 decides the runoff.</p>
+<p>The totals lost the comparisons between scores on each ballot. That is why the toy records encrypted comparisons for every possible pair before it knows which candidates will advance.</p>
+</details>
+<p><code>star-toy learn</code> shall show the puzzle without answers. <code>star-toy learn --reveal</code> shall show the preferences and worked results. Neither command reads votes from the user or writes election files.</p>
+
 <h3>Teach one new idea per screen</h3>
 <div class="tw wide"><table>
 <thead><tr><th>Lesson</th><th>Learner question</th><th>Stop and predict</th></tr></thead>
@@ -403,7 +421,7 @@ star-toy replay S2.toml out/S2/public.json --show-secrets</code></pre>
 <div class="tw wide"><table>
 <thead><tr><th>Stage</th><th>Required explanation in full private lesson</th></tr></thead>
 <tbody>
-<tr><td>01 Predict</td><td>Purpose, shortcut list, expected answers if supplied, plain STAR calculation from intentions, audience boundaries</td></tr>
+<tr><td>01 Predict</td><td>Purpose, shortcut list, intentions and prediction questions with answers deferred to reconciliation, audience boundaries</td></tr>
 <tr><td>02 Configure</td><td>Every field and provenance, p/q/g checks, separate capacity and nonce budgets, roster and policy</td></tr>
 <tr><td>03 Establish keys</td><td>Each x<sub>i</sub>, g<sup>x<sub>i</sub></sup>, expected versus derived, cumulative joint product</td></tr>
 <tr><td>04 Prepare</td><td>Intended versus encoded scores, each comparison, fault effect, slot map</td></tr>

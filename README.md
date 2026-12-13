@@ -8,6 +8,17 @@ A toy for learning homomorphic vote counting: a STAR election in which every sco
 
 The specification is [index.html](index.html) (Revision 3). [revision-2.html](revision-2.html) and [SPEC.md](SPEC.md) (draft 1) are kept as history.
 
+## Try a two-minute runoff puzzle
+
+Can you tell who won if A scored 10 and B scored 11? Run the first command
+and mark each synthetic ballot A, B or = on paper. Run the second to check
+your prediction. Both commands work offline and write no election files.
+
+```bash
+python3.15 star-toy learn
+python3.15 star-toy learn --reveal
+```
+
 ## Run it
 
 Python 3.11 or newer (3.15 recommended), standard library only: nothing to install. If the `python3` on your PATH is older, `./star-toy` switches to the newest `python3.x` it finds, or tells you in one line what to install.

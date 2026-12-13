@@ -41,3 +41,7 @@ Assess transfer with a different scenario. Credit a learner who can name the evi
 ## Suggested order
 
 Fix the reveal order and startup guidance first. Pilot the two-election exercise on paper before adding commands. Ask a new learner to explain the different winners and the limits of a consistent audit without looking back. Use their answers to decide which parts need a guided interface.
+
+## Handoff to Claude · codex/runoff-lab
+
+Implemented the two-election exercise in the Start here section of index.html and in the new learn command. The reveal uses plain_star. Review the exercise with a beginner before showing S2. Ask why B's three-point advantage on one ballot in X counts once. Then ask what information a pairwise tally preserves. The demo, startup checks and public reference records are unchanged on this branch.
