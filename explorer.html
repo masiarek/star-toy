@@ -403,17 +403,17 @@ function ovfMode(){
   if(w<32){const IM=2147483647n;cres=t>IM||t<-IM-1n?'both promoted to int, and the int overflows: undefined behaviour':`both promoted to int: ${fmt(t)}`+(of?`; stored back in ${ct}: ${fmt(v)}${sg?' (implementation-defined; wraps on common compilers)':''}`:'')}
   else cres=sg?(of?'undefined behaviour: the compiler may assume it never happens':fmt(v)):fmt(v)+(of?' (wrapping is defined for unsigned types)':'');
   const rows=w===4?[]:[
-    ['Rust, debug build',`a ${o} b`,of?'panics: attempt to '+(S.op==='+'?'add':S.op==='−'?'subtract':'multiply')+' with overflow':fmt(v)],
-    ['Rust, release build',`a ${o} b`,fmt(v)],
+    ['Rust, checks enabled',`a ${o} b`,of?'panics: attempt to '+(S.op==='+'?'add':S.op==='−'?'subtract':'multiply')+' with overflow':fmt(v)],
+    ['Rust, checks disabled',`a ${o} b`,fmt(v)],
     ['Rust',`a.wrapping_${m}(b)`,fmt(v)],
     ['Rust',`a.checked_${m}(b)`,of?'None':`Some(${fmt(v)})`],
     ['Rust',`a.saturating_${m}(b)`,fmt(sat)],
     ['Rust',`a.overflowing_${m}(b)`,`(${fmt(v)}, ${of})`],
-    ['C, C++',`${ct} a, b; a ${o} b`,cres],
+    ['C (32-bit int)',`${ct} a, b; a ${o} b`,cres],
     ['Python','a '+o+' b with int',fmt(t)+' (Python ints never overflow)']
   ];
-  $('below').innerHTML=w===4?`<h2>Why 4 bits?</h2><p class="note">No language has a 4-bit integer type, but 16 slots let you read every value on the dial. The rules are the same for u8, i32 and u64: the circle just has 2<sup>w</sup> slots.</p>`:
-   `<h2>What the languages do</h2><p class="note">With <code>let a: ${esc(S.ty)} = ${esc(fmt(a))};</code> and <code>let b: ${esc(S.ty)} = ${esc(fmt(b))};</code> (variables, so the compiler cannot reject the overflow up front).</p><table class="lang stack"><thead><tr><th>Language</th><th>Code</th><th>Result</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td><code>${esc(r[1])}</code></td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table>`;
+  $('below').innerHTML=w===4?`<h2>Why 4 bits?</h2><p class="note">Four bits give 16 slots, which let you read every value on the dial. The rules are the same for u8, i32 and u64: the circle just has 2<sup>w</sup> slots.</p>`:
+   `<h2>What the languages do</h2><p class="note">With <code>let a: ${esc(S.ty)} = ${esc(fmt(a))};</code> and <code>let b: ${esc(S.ty)} = ${esc(fmt(b))};</code> Illustrative runtime inputs. Rust may diagnose constant overflow at compile time.</p><table class="lang stack"><thead><tr><th>Language</th><th>Code</th><th>Result</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td><code>${esc(r[1])}</code></td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table>`;
 }
 
 /* ---------- glue ---------- */
