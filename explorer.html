@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modular exponentiation and wraparound | STAR Toy</title>
+<meta name="description" content="Step through powers on a modular clock. Discover why encrypted scores repeat and how STAR Toy sets a safe ballot limit.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#15171c,#e8eaf0);--mut:light-dark(#596070,#a3a9b6);--blue:light-dark(#1d3fc4,#90a9ff);--cover:light-dark(#1d3fc4,#172a6e);--red:light-dark(#c81e38,#ff7a8a);--hl:light-dark(#fff0a0,#3a3412);--grid:light-dark(#e1e8ff,#1c2438);--line:light-dark(#dde1ea,#2a303c);--panel:light-dark(#f7f9fe,#151922)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Schibsted Grotesk","IBM Plex Sans",sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+h2{font-size:clamp(24px,3vw,30px);font-weight:800;margin:0 0 10px}
+p{margin:0 0 12px}
+a{color:var(--blue)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.cover{background:var(--cover);color:#fff}
+.cover p{max-width:70ch;font-size:18px;opacity:.95;margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chips button{color:#fff;background:transparent;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:8px 14px;font-weight:600}
+.chips button:hover,.chips button:focus-visible{background:rgba(255,255,255,.16);border-color:#fff}
+.explorer{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px 32px;align-items:start}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px}
+.ctl label{display:grid;gap:4px;font-weight:600;font-size:15px}
+input,select{font:16px "IBM Plex Sans",sans-serif;padding:9px 11px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:44px}
+input{width:8.5em}
+input.wide{width:13em}
+input:focus-visible,select:focus-visible,button:focus-visible,svg:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button{font:600 15px "IBM Plex Sans",sans-serif;min-height:44px;padding:8px 13px;border-radius:6px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--blue)}
+button.on,button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+.err{color:var(--red);font-weight:600;min-height:1.6em;margin:0 0 4px}
+.read{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:0}
+.read dt{color:var(--mut)}
+.read dd{margin:0;font-family:"STIX Two Text",Georgia,serif;font-size:1.1em;overflow-wrap:anywhere}
+.read b{background:var(--hl);padding:0 4px;border-radius:3px;font-weight:600}
+code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.92em}
+.paper{background-color:var(--panel);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;border:1px solid var(--line);border-radius:8px;padding:10px}
+#dial{display:block;width:100%;max-width:560px;margin:0 auto;touch-action:manipulation;cursor:pointer;border-radius:8px}
+#dial text{font-family:"IBM Plex Sans",sans-serif;font-size:15px;fill:var(--ink);dominant-baseline:central;text-anchor:middle}
+#dial .rim{fill:var(--bg);stroke:var(--ink);stroke-width:2}
+#dial .tk{stroke:var(--mut);stroke-width:1}
+#dial .tk.mj{stroke:var(--ink);stroke-width:2}
+#dial .lb.dim{fill:var(--mut);font-size:13.5px}
+#dial .lb.now{font-weight:600;fill:var(--red)}
+#dial .fw{stroke:var(--blue);fill:none;stroke-width:3;stroke-linecap:round}
+#dial .bk{stroke:var(--red);fill:none;stroke-width:2.5;stroke-dasharray:6 5;stroke-linecap:round}
+#dial .fillc.fw,#dial .fillc.rs{fill:var(--blue);stroke:none}
+#dial .fillc.bk{fill:var(--red);stroke:none}
+#dial .mk0{fill:var(--bg);stroke:var(--blue);stroke-width:3}
+#dial .mk1{fill:var(--red);stroke:var(--bg);stroke-width:2}
+#dial .mkt{fill:#fff;font-size:13px;font-weight:600}
+#dial .mkt.b{fill:var(--blue)}
+#dial .seam{stroke:var(--red);stroke-width:4}
+#dial .seam.dim{stroke:var(--mut);stroke-width:2}
+#dial .st{font-size:13.5px;fill:var(--red);font-weight:600}
+#dial .st.dim{fill:var(--mut);font-weight:400}
+#dial .al.fw{fill:var(--blue);stroke:none;font-size:14px;font-weight:600}
+#dial .al.bk{fill:var(--red);stroke:none;font-size:14px;font-weight:600}
+#dial .hub{fill:var(--bg)}
+#dial .big{font-family:"STIX Two Text",Georgia,serif;fill:var(--red);font-weight:600}
+#dial .small{fill:var(--mut);font-size:14px}
+.hint{color:var(--mut);font-size:15px;text-align:center;margin:8px 0 0}
+.below{margin-top:28px}
+.scroll{overflow-x:auto}
+.strip{border-collapse:collapse;font-family:"STIX Two Text",Georgia,serif;font-size:17px}
+.strip td,.strip th{border:1px solid var(--line);padding:4px 10px;text-align:center;white-space:nowrap}
+.strip th{font:600 14px "IBM Plex Sans",sans-serif;color:var(--mut);text-align:left;background:var(--panel)}
+.strip td.now{background:var(--hl);font-weight:600;color:var(--red)}
+.strip td.seam{border-left:3px solid var(--red)}
+.bars{display:grid;gap:8px;max-width:760px}
+.bar{display:grid;grid-template-columns:9em minmax(0,1fr) 6em;gap:10px;align-items:center}
+.bar span{display:block;height:22px;border-radius:4px;min-width:2px}
+.bar .f{background:var(--blue)}
+.bar .b{background:var(--red)}
+.bar em{font-style:normal;font-family:"STIX Two Text",Georgia,serif;font-size:1.1em}
+table.lang{border-collapse:collapse;width:100%;font-size:15px}
+table.lang td,table.lang th{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+table.lang th{background:var(--panel);font-weight:600}
+.note{color:var(--mut);font-size:15px;max-width:75ch}
+ul.note{padding-left:20px;margin:14px 0 0}ul.note li{margin-bottom:6px}
+@media(max-width:860px){.explorer{grid-template-columns:minmax(0,1fr)}.stage{order:-1}}
+@media(max-width:600px){table.lang{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+[hidden]{display:none!important}
+#f-power output{font-weight:600;color:var(--blue)}
+#dial .exponent{fill:var(--blue);font-size:14px}
+#f-power button:disabled{opacity:.45;cursor:default}
+#f-power p{max-width:48ch}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band cover">
+<div class="wrap">
+<a style="color:white" href="./index.html">← STAR Toy</a>
+<h1>Modular wrap-around explorer</h1>
+<p>Walk around a clock or multiply around a circle. In Exponentiation, each step multiplies by the base and keeps the remainder. Try a preset below.</p>
+<div class="chips" id="pre"></div>
+<p id="startup">Loading the dial… If it stays blank, enable JavaScript and reload in a current browser.</p>
+</div>
+</header>
+
+<main class="band">
+<div class="wrap explorer">
+<section class="side">
+<div class="tabs" role="group" aria-label="Mode">
+<button id="t-power" data-m="power">Exponentiation</button>
+<button id="t-step" data-m="step">Step round</button>
+<button id="t-dist" data-m="dist">Distance</button>
+<button id="t-ovf" data-m="ovf">Integer overflow</button>
+</div>
+
+<div id="f-power" hidden>
+<p>Begin at 1. Each step multiplies by <i>g</i> and keeps the remainder after division by <i>p</i>. How many steps bring you back to 1?</p>
+<div class="ctl">
+<label>Prime <i>p</i><input id="prime" type="number" min="3" max="100000" value="23"></label>
+<label>Base <i>g</i><input id="base" type="number" min="2" value="4"></label>
+<label>Exponent <i>m</i><input id="exponent" type="number" min="0" max="1000000000000" value="5"></label>
+</div>
+<p>Order <i>q</i> = <output id="order" for="prime base"></output> steps per turn</p>
+<div class="ctl">
+<button data-power="zero">Start at 1</button>
+<button data-power="back">−1</button>
+<button data-power="next">+1</button>
+<button data-power="turn">+q · Full turn</button>
+</div>
+<p>Keep the base fixed. Predict the result after a full turn, then press <b>+q</b>.</p>
+</div>
+
+<div id="f-common" class="ctl">
+<label>Slots <i>n</i><input id="n" type="number" min="1" max="100000" step="1"></label>
+<label>Numbering<select id="num">
+<option value="zero">0 … n − 1</option>
+<option value="one">1 … n</option>
+<option value="mid">centred</option>
+<option value="lo">from lo</option>
+</select></label>
+<label id="lo-l">lo<input id="lo" type="number" step="1"></label>
+</div>
+
+<div id="f-step">
+<div class="ctl">
+<label>Start <i>x</i><input id="x" type="number" step="1"></label>
+<label>Steps <i>k</i><input id="k" type="number" step="1"></label>
+</div>
+<div class="ctl">
+<button data-k="-n">− <i>n</i></button>
+<button data-k="-1">− 1</button>
+<button data-k="1">+ 1</button>
+<button data-k="n">+ <i>n</i></button>
+</div>
+</div>
+
+<div id="f-dist">
+<div class="ctl">
+<label>From <i>a</i><input id="a" type="number" step="1"></label>
+<label>To <i>b</i><input id="b" type="number" step="1"></label>
+</div>
+<div class="ctl" role="group" aria-label="Tapping the dial moves">
+<button id="tap-a" data-tap="a">Tap moves <i>a</i></button>
+<button id="tap-b" data-tap="b">Tap moves <i>b</i></button>
+</div>
+</div>
+
+<div id="f-ovf">
+<div class="ctl">
+<label>Type<select id="ty">
+<option value="u4">4-bit unsigned</option><option value="i4">4-bit signed</option>
+<option value="u8">u8</option><option value="i8">i8</option>
+<option value="u16">u16</option><option value="i16">i16</option>
+<option value="u32">u32</option><option value="i32">i32</option>
+<option value="u64">u64</option><option value="i64">i64</option>
+</select></label>
+<label><i>a</i><input id="oa" class="wide" inputmode="numeric" autocomplete="off"></label>
+<label>Operation<select id="op"><option>+</option><option>−</option><option>×</option></select></label>
+<label><i>b</i><input id="ob" class="wide" inputmode="numeric" autocomplete="off"></label>
+</div>
+<div class="ctl">
+<button data-set="min">a = min</button>
+<button data-set="max">a = max</button>
+<button data-set="b1">b = 1</button>
+</div>
+</div>
+
+<p class="err" id="err" role="status"></p>
+<dl class="read" id="out"></dl>
+</section>
+
+<section class="stage">
+<div class="paper">
+<svg id="dial" viewBox="0 0 440 440" role="img" tabindex="0" aria-label="Clock dial"></svg>
+</div>
+<p class="hint" id="hint"></p>
+</section>
+</div>
+
+<div class="wrap below" id="below"></div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const mod=(a,n)=>((a%n)+n)%n;
+const fmt=v=>String(v).replace(/^-/,'−');
+const par=v=>(v<0?'('+fmt(v)+')':fmt(v));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sup=n=>String(n).split('').map(c=>SUP[+c]).join('');
+const NAMES={days:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],months:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],letters:'abcdefghijklmnopqrstuvwxyz'.split('')};
+
+const PRE=[
+ {t:'Powers: 4⁵ mod 23',s:{mode:'power',prime:23,base:4,exponent:5}},
+ {t:'STAR: 203 × 5',s:{mode:'power',prime:2039,base:4,exponent:1015}},
+ {t:'STAR: 204 × 5',s:{mode:'power',prime:2039,base:4,exponent:1020}},
+ {t:'ElectionGuard toy',s:{mode:'power',prime:59183,base:32616,exponent:5}},
+ {t:'Clock: 9 + 100 hours',s:{mode:'step',n:12,num:'one',x:9,k:100}},
+ {t:'24-hour: 22:00 + 5 h',s:{mode:'step',n:24,num:'zero',x:22,k:5}},
+ {t:'100 days before Sunday',s:{mode:'step',n:7,num:'zero',names:'days',nlo:0,x:6,k:-100}},
+ {t:'5 months after October',s:{mode:'step',n:12,num:'one',names:'months',nlo:1,x:10,k:5}},
+ {t:'Caesar: x + 3',s:{mode:'step',n:26,num:'zero',names:'letters',nlo:0,x:23,k:3}},
+ {t:'Ring buffer: 6 + 5 of 8',s:{mode:'step',n:8,num:'zero',x:6,k:5}},
+ {t:'Heading 530° centred',s:{mode:'step',n:360,num:'mid',x:350,k:180}},
+ {t:'Compass 350° → 10°',s:{mode:'dist',n:360,num:'zero',a:350,b:10}},
+ {t:'Clock 11 → 2',s:{mode:'dist',n:12,num:'one',a:11,b:2}},
+ {t:'u8: 250 + 10',s:{mode:'ovf',ty:'u8',oa:'250',ob:'10',op:'+'}},
+ {t:'u8: 0 − 1',s:{mode:'ovf',ty:'u8',oa:'0',ob:'1',op:'−'}},
+ {t:'i8: 127 + 1',s:{mode:'ovf',ty:'i8',oa:'127',ob:'1',op:'+'}},
+ {t:'i8: 100 + 100',s:{mode:'ovf',ty:'i8',oa:'100',ob:'100',op:'+'}},
+ {t:'u8: 200 × 3',s:{mode:'ovf',ty:'u8',oa:'200',ob:'3',op:'×'}},
+ {t:'i32: max + 1',s:{mode:'ovf',ty:'i32',oa:'2147483647',ob:'1',op:'+'}}
+];
+const D={prime:23,base:4,exponent:5,mode:'power',n:12,num:'one',lo:0,names:null,nlo:0,x:9,k:100,a:350,b:10,tap:'b',ty:'u8',oa:'250',ob:'10',op:'+'};
+let S=Object.assign({},D);
+try{const v=JSON.parse(localStorage.getItem('star-wrap-explorer')||'null');if(v&&typeof v==='object')for(const key in D)if(key in v&&typeof v[key]===typeof D[key]||key==='names'&&key in v)S[key]=v[key]}catch(e){}
+
+$('pre').innerHTML=PRE.map((p,i)=>`<button data-p="${i}">${esc(p.t)}</button>`).join('');
+
+// Keep the four power examples together, with the other modes one click away.
+const otherExamples=document.createElement('details');
+otherExamples.innerHTML='<summary style="cursor:pointer;margin-top:12px">Clock, distance and overflow examples</summary><div class="chips"></div>';
+$('pre').after(otherExamples);
+for(const button of Array.from($('pre').children).slice(4)){
+  otherExamples.lastElementChild.append(button);
+}
+
+/* ---------- numbering ---------- */
+const loOf=()=>S.num==='zero'?0:S.num==='one'?1:S.num==='mid'?1-Math.ceil(S.n/2):S.lo;
+const wv=x=>{const lo=loOf();return lo+mod(x-lo,S.n)};
+const nameOf=s=>{const L=S.names&&NAMES[S.names];return L&&L.length===S.n?L[mod(s-S.nlo,S.n)]:null};
+const labelOf=s=>nameOf(s)??fmt(wv(s));
+const STEPS=[1,2,3,4,5,6,8,10,12,15,20,24,25,30,36,40,45,50,60,72,75,90,100,120,150,180,200,250,300,360,400,500,600,720,900,1000,1200,1500,2000,2500,3000,3600,4000,5000,6000,7200,9000,10000,12000,15000,20000,25000,50000,100000];
+function stepFor(n,chars){
+  const max=Math.max(4,Math.floor(2*Math.PI*176/(chars*8.6+12)));
+  const want=n/max;
+  return STEPS.find(c=>c>=want&&n%c===0)||STEPS.find(c=>c>=want)||n;
+}
+
+/* ---------- dial drawing ---------- */
+const C=220,R=150;
+const P=(f,r)=>[C+r*Math.sin(f*2*Math.PI),C-r*Math.cos(f*2*Math.PI)];
+function path(f0,len,r0,r1){
+  const m=Math.max(2,Math.min(4000,Math.ceil(Math.abs(len)*140)));
+  let d='';
+  for(let i=0;i<=m;i++){const t=i/m;const [x,y]=P(f0+len*t,r0+(r1-r0)*t);d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}
+  return d;
+}
+function dial(o){
+  let s='<defs>'+['fw','bk'].map(c=>`<marker id="m-${c}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L10 5L0 10z" class="fillc ${c}"/></marker>`).join('')+'</defs>';
+  s+=`<circle cx="${C}" cy="${C}" r="${R}" class="rim"/>`;
+  for(const t of o.ticks){const [x1,y1]=P(t.f,R-(t.mj?10:5)),[x2,y2]=P(t.f,R);s+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="tk${t.mj?' mj':''}"/>`}
+  for(const z of o.seams||[]){const [x1,y1]=P(z.f,R-14),[x2,y2]=P(z.f,R+8);s+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="seam${z.dim?' dim':''}"/>`;const [tx,ty]=P(z.f,R-44);s+=`<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" class="st${z.dim?' dim':''}">${esc(z.t)}</text>`}
+  for(const l of o.outer){const [x,y]=P(l.f,R+24);s+=`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="lb ${l.c||''}">${esc(l.t)}</text>`}
+  for(const l of o.inner||[]){const [x,y]=P(l.f,R-26);s+=`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="lb ${l.c||''}">${esc(l.t)}</text>`}
+  const hub=o.hub||58;
+  s+=`<circle cx="${C}" cy="${C}" r="${hub}" class="hub"/>`;
+  for(const a of o.arcs||[]){if(Math.abs(a.len)<1e-9)continue;s+=`<path d="${path(a.f,a.len,a.r0,a.r1??a.r0)}" class="${a.c}" marker-end="url(#m-${a.c})"/>`;if(a.lab){const [x,y]=P(a.f+a.len/2,a.lr);s+=`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="al ${a.c}">${esc(a.lab)}</text>`}}
+  for(const m of o.marks){const [x,y]=P(m.f,R);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${m.t?12:9}" class="${m.c}"/>`;if(m.t)s+=`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="mkt${m.c==='mk0'?' b':''}">${esc(m.t)}</text>`}
+  const big=String(o.big),fs=big.length>16?17:big.length>10?24:big.length>5?34:46;
+  s+=`<text x="${C}" y="${C-8}" class="big" style="font-size:${fs}px">${esc(big)}</text><text x="${C}" y="${C+28}" class="small">${esc(o.small)}</text>`;
+  $('dial').innerHTML=s;
+}
+function ringTicks(n,step){
+  const t=[];
+  if(n<=180){for(let i=0;i<n;i++)t.push({f:i/n,mj:i%step===0})}
+  else{const minor=step%5===0?step/5:step%2===0?step/2:step;for(let i=0;i<n;i+=minor)t.push({f:i/n,mj:i%step===0})}
+  return t;
+}
+function ringLabels(n,step,now){
+  const o=[];for(let i=0;i<n;i+=step)o.push({f:i/n,t:labelOf(i),c:i===now?'now':''});
+  return o;
+}
+const chars=()=>Math.max(...[0,S.n-1,Math.floor(S.n/2),Math.floor(S.n/2)+1].map(s=>labelOf(mod(s,S.n)).length));
+
+/* ---------- step mode ---------- */
+function stepMode(){
+  const n=S.n,lo=loOf(),hi=lo+n-1,x=S.x,k=S.k,t=x+k,q=Math.floor(t/n),r=mod(t,n),s0=mod(x,n),v=wv(t),nm=nameOf(r);
+  const turns=Math.abs(k)/n;let len=k/n,cut=false;
+  if(turns>30){len=Math.sign(k)*(30+mod(Math.abs(k),n)/n);cut=true}
+  const st=stepFor(n,chars());
+  dial({ticks:ringTicks(n,st),outer:ringLabels(n,st,r),
+    arcs:[{f:s0/n,len,r0:R-12,r1:Math.abs(len)>1?72:R-12,c:'fw'}],
+    marks:[{f:s0/n,c:'mk0'},{f:r/n,c:'mk1'}],
+    big:nm??fmt(v),small:`${fmt(x)} ${k<0?'−':'+'} ${Math.abs(k)}`});
+  const full=Math.floor(Math.abs(k)/n),rem=mod(Math.abs(k),n);
+  const cross=Math.floor((t-lo)/n)-Math.floor((x-lo)/n);
+  let wrapF;
+  if(S.num==='zero')wrapF=`${fmt(t)} mod ${n} = <b>${v}</b>`;
+  else if(S.num==='one')wrapF=`((${fmt(t)} − 1) mod ${n}) + 1 = <b>${v}</b>`;
+  else wrapF=`${fmt(lo)} + (${fmt(t)} − ${par(lo)}) mod ${n} = <b>${fmt(v)}</b>`;
+  const rows=[
+    ['Start',`<i>x</i> = ${fmt(x)}${nameOf(s0)?' ('+esc(nameOf(s0))+')':''}`],
+    ['Steps',`<i>k</i> = ${k<0?'−':'+'}${Math.abs(k)}: ${full} full turn${full===1?'':'s'} and ${rem} step${rem===1?'':'s'} ${k<0?'back':'forward'}`],
+    ['Count',`${fmt(x)} ${k<0?'−':'+'} ${Math.abs(k)} = ${fmt(t)}`],
+    ['Division',`${fmt(t)} = ${n} · ${par(q)} + ${r}`],
+    ['Wrapped',`${wrapF}${nm?' = <b>'+esc(nm)+'</b>':''}`],
+    ['Range',`${fmt(lo)} … ${fmt(hi)}`],
+    ['Wraps',cross===0?'did not pass the seam':`went from ${fmt(cross>0?hi:lo)} to ${fmt(cross>0?lo:hi)} ${Math.abs(cross)} time${Math.abs(cross)===1?'':'s'}`]
+  ];
+  if(cut)rows.push(['Drawing','only the last 30 turns are drawn']);
+  out(rows);
+  $('dial').setAttribute('aria-label',`Dial of ${n} slots: start ${labelOf(s0)}, after ${k} steps it shows ${nm??fmt(v)}`);
+  $('hint').textContent='Tap a slot to move the start. Arrow keys on the dial change k by 1.';
+  let cells=[];for(let i=t-6;i<=t+6;i++)cells.push(i);
+  $('below').innerHTML=`<h2>Counting on from ${fmt(x)}</h2><div class="scroll"><table class="strip"><tr><th>count</th>${cells.map(c=>`<td class="${c===t?'now':''}${wv(c)===lo?' seam':''}">${fmt(c)}</td>`).join('')}</tr><tr><th>on the dial</th>${cells.map(c=>`<td class="${c===t?'now':''}${wv(c)===lo?' seam':''}">${esc(labelOf(mod(c,n)))}</td>`).join('')}</tr></table></div><p class="note">The dial value climbs to ${esc(labelOf(mod(hi,n)))} and drops back to ${esc(labelOf(mod(lo,n)))}; a red line marks each wrap. Wrapping each step or only at the end gives the same answer.</p>`;
+}
+
+/* ---------- distance mode ---------- */
+function distMode(){
+  const n=S.n,sa=mod(S.a,n),sb=mod(S.b,n),d=mod(sb-sa,n),bk=mod(sa-sb,n),sh=Math.min(d,bk),sg=d>n/2?d-n:d;
+  const st=stepFor(n,chars());
+  const o={ticks:ringTicks(n,st),outer:ringLabels(n,st,null).map(l=>({...l,c:Math.round(l.f*n)===sa||Math.round(l.f*n)===sb?'now':''})),
+    arcs:[{f:sa/n,len:d/n,r0:R-14,c:'fw',lab:`${d} forward`,lr:R-62},{f:sa/n,len:-bk/n,r0:R-34,c:'bk',lab:`${bk} back`,lr:R-62}],
+    marks:[{f:sa/n,c:'mk0',t:'a'},{f:sb/n,c:'mk1',t:'b'}],
+    big:(sg>0?'+':'')+fmt(sg),small:'shortest step',hub:50};
+  if(d===0)o.arcs=[];
+  dial(o);
+  const why=d===0?'same slot':d<=n/2?`${d} ≤ ${n}/2, so <b>+${d}</b>`:`${d} &gt; ${n}/2, so ${d} − ${n} = <b>${fmt(sg)}</b>`;
+  out([
+    ['From',`<i>a</i> = ${fmt(S.a)} → slot ${esc(labelOf(sa))}`],
+    ['To',`<i>b</i> = ${fmt(S.b)} → slot ${esc(labelOf(sb))}`],
+    ['Forward',`(${fmt(S.b)} − ${par(S.a)}) mod ${n} = <b>${d}</b>`],
+    ['Back',`(${fmt(S.a)} − ${par(S.b)}) mod ${n} = <b>${bk}</b>`],
+    ['Shortest',`min(${d}, ${bk}) = <b>${sh}</b>`],
+    ['Signed step',why]
+  ]);
+  $('dial').setAttribute('aria-label',`Dial of ${n} slots from ${labelOf(sa)} to ${labelOf(sb)}: ${d} forward, ${bk} back`);
+  $('hint').textContent=`Tap a slot to move ${S.tap}. Arrow keys on the dial move ${S.tap} by 1.`;
+  const mx=Math.max(d,bk,1);
+  $('below').innerHTML=`<h2>Two ways round</h2><div class="bars"><div class="bar"><b>Forward</b><span class="f" style="width:${d/mx*100}%"></span><em>${d}</em></div><div class="bar"><b>Back</b><span class="b" style="width:${bk/mx*100}%"></span><em>${bk}</em></div></div><p class="note">The two arcs make up the whole circle, so they add up to ${n} (unless <i>a</i> and <i>b</i> are the same slot). Never use |<i>b</i> − <i>a</i>|: it ignores the way across the seam.</p>`;
+}
+
+/* ---------- overflow mode ---------- */
+const RUST={'+':'add','−':'sub','×':'mul'};
+function pow(k,w,signed){let c=k,neg=false;if(signed&&k>=4){c=8-k;neg=true}
+  const t=c===0?'0':c===1?`2${sup(w-3)}`:c===2?`2${sup(w-2)}`:c===3?`3·2${sup(w-3)}`:`2${sup(w-1)}`;return(neg?'−':'')+t}
+function ovfMode(){
+  const w=+S.ty.slice(1),sg=S.ty[0]==='i',W=BigInt(w),M=1n<<W,half=M>>1n,mn=sg?-half:0n,mx=sg?half-1n:M-1n;
+  const rd=s=>{const z=String(s).trim().replace(/^[−–]/,'-');if(!/^-?\d+$/.test(z))return null;return BigInt(z)};
+  const a=rd(S.oa),b=rd(S.ob),tn=w===4?`${w}-bit ${sg?'signed':'unsigned'}`:S.ty;
+  if(a===null||b===null)return err('Type whole numbers for a and b.');
+  if(a<mn||a>mx||b<mn||b>mx)return err(`${tn} holds ${fmt(mn)} … ${fmt(mx)}; ${fmt(a<mn||a>mx?a:b)} does not fit.`);
+  const t=S.op==='+'?a+b:S.op==='−'?a-b:a*b;
+  const u=((t%M)+M)%M,v=sg&&u>=half?u-M:u,of=t!==v,ua=((a%M)+M)%M,ub=((b%M)+M)%M,sv=u>=half?u-M:u;
+  const turns=(t-v)/M;
+  const ticks=[],outer=[],inner=[];
+  if(w===4){for(let i=0;i<16;i++){ticks.push({f:i/16,mj:true});outer.push({f:i/16,t:String(i),c:sg?'dim':''});inner.push({f:i/16,t:fmt(i>=8?i-16:i),c:sg?'':'dim'})}}
+  else{for(let i=0;i<64;i++)ticks.push({f:i/64,mj:i%8===0});
+    for(let k=0;k<8;k++){const val=BigInt(k)*M/8n;outer.push({f:k/8,t:w<=16?String(val):pow(k,w,false),c:sg?'dim':''});inner.push({f:k/8,t:w<=16?fmt(val>=half?val-M:val):pow(k,w,true),c:sg?'':'dim'})}}
+  const big16=w<=16;
+  const seams=[{f:0,t:big16?`${M-1n} → 0`:`2${sup(w)}−1 → 0`,dim:sg},{f:.5,t:big16?`${fmt(half-1n)} → ${fmt(-half)}`:`2${sup(w-1)}−1 → −2${sup(w-1)}`,dim:!sg}];
+  const F=x=>Number(x)/Number(M);
+  const arcs=S.op==='×'?[]:[{f:F(ua),len:Number(S.op==='+'?b:-b)/Number(M),r0:R-9,c:'fw'}];
+  dial({ticks,outer,inner,seams,arcs,marks:[{f:F(ua),c:'mk0'},{f:F(u),c:'mk1'}],big:fmt(v),small:`${fmt(a)} ${S.op} ${fmt(b)}${of?', wrapped':''}`,hub:48});
+  const bits=x=>{const s=x.toString(2).padStart(w,'0');return s.replace(/(.{4})(?=.)/g,'$1 ')};
+  const how=turns===0n?`${fmt(t)} fits, so <b>${fmt(v)}</b>`:`${fmt(t)} ${turns>0n?'−':'+'} ${turns===1n||turns===-1n?'':(turns>0n?turns:-turns)+' · '}${M} = <b>${fmt(v)}</b>`;
+  let chk;
+  if(S.op==='×')chk=of?'the true product does not fit, so it wrapped':'the product fits';
+  else if(!sg)chk=S.op==='+'?(u<a?`result ${u} &lt; a ${a}, so the addition carried (wrapped)`:`result ${u} ≥ a ${a}: no carry`):(b>a?`b &gt; a, so the subtraction borrowed (wrapped)`:'b ≤ a: no borrow');
+  else{const sb=S.op==='+'?b:-b;const same=(a<0n)===(sb<0n);chk=!same?(S.op==='+'?'a and b have opposite signs: adding them can never overflow':'a and −b have opposite signs: no overflow possible'):of?`a and ${S.op==='+'?'b':'−b'} are both ${a<0n?'negative':'non-negative'} but the result is ${v<0n?'negative':'non-negative'}: overflow`:'same signs and the result keeps the sign: no overflow'}
+  const dd=((ua-ub)%M+M)%M;
+  const ctr=dd===0n?'a and b are the same count':dd<half?`(a − b) mod 2${sup(w)} = ${dd}: a is ${dd} tick${dd===1n?'':'s'} after b`:dd===half?'exactly half a turn apart: ambiguous':`(a − b) mod 2${sup(w)} = ${dd}: a is ${M-dd} tick${M-dd===1n?'':'s'} before b`;
+  out([
+    ['Type',`${esc(tn)}: ${fmt(mn)} … ${fmt(mx)}, wraps mod 2${sup(w)} = ${M}`],
+    ['True result',`${fmt(a)} ${S.op} ${par(b)} = ${fmt(t)}`],
+    ['Wrapped',how],
+    ['Overflow?',of?'<b>yes</b>: '+chk:'no: '+chk],
+    ['Bits a',`<span class="mono">${bits(ua)}</span>`],
+    ['Bits b',`<span class="mono">${bits(ub)}</span>`],
+    ['Bits result',`<span class="mono">${bits(u)}</span>`],
+    ['Read as',`unsigned ${u}, signed ${fmt(sv)}`],
+    ['As counters',ctr]
+  ]);
+  $('dial').setAttribute('aria-label',`Dial of 2 to the ${w} values: ${a} ${S.op} ${b} gives ${v}`);
+  $('hint').textContent=`Outer ring: unsigned values; inner ring: signed. The red seam is where ${tn} wraps. Tap the dial to move a.`;
+  const sat=t>mx?mx:t<mn?mn:t;
+  const m=RUST[S.op],o=S.op==='×'?'*':S.op==='−'?'-':'+',ct=`${sg?'':'u'}int${w}_t`;
+  let cres;
+  if(w<32){const IM=2147483647n;cres=t>IM||t<-IM-1n?'both promoted to int, and the int overflows: undefined behaviour':`both promoted to int: ${fmt(t)}`+(of?`; stored back in ${ct}: ${fmt(v)}${sg?' (implementation-defined; wraps on common compilers)':''}`:'')}
+  else cres=sg?(of?'undefined behaviour: the compiler may assume it never happens':fmt(v)):fmt(v)+(of?' (wrapping is defined for unsigned types)':'');
+  const rows=w===4?[]:[
+    ['Rust, debug build',`a ${o} b`,of?'panics: attempt to '+(S.op==='+'?'add':S.op==='−'?'subtract':'multiply')+' with overflow':fmt(v)],
+    ['Rust, release build',`a ${o} b`,fmt(v)],
+    ['Rust',`a.wrapping_${m}(b)`,fmt(v)],
+    ['Rust',`a.checked_${m}(b)`,of?'None':`Some(${fmt(v)})`],
+    ['Rust',`a.saturating_${m}(b)`,fmt(sat)],
+    ['Rust',`a.overflowing_${m}(b)`,`(${fmt(v)}, ${of})`],
+    ['C, C++',`${ct} a, b; a ${o} b`,cres],
+    ['Python','a '+o+' b with int',fmt(t)+' (Python ints never overflow)']
+  ];
+  $('below').innerHTML=w===4?`<h2>Why 4 bits?</h2><p class="note">No language has a 4-bit integer type, but 16 slots let you read every value on the dial. The rules are the same for u8, i32 and u64: the circle just has 2<sup>w</sup> slots.</p>`:
+   `<h2>What the languages do</h2><p class="note">With <code>let a: ${esc(S.ty)} = ${esc(fmt(a))};</code> and <code>let b: ${esc(S.ty)} = ${esc(fmt(b))};</code> (variables, so the compiler cannot reject the overflow up front).</p><table class="lang stack"><thead><tr><th>Language</th><th>Code</th><th>Result</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td><code>${esc(r[1])}</code></td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------- glue ---------- */
+function out(rows){$('out').innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');$('err').textContent=''}
+function err(m){$('err').textContent=m;$('out').innerHTML='';$('below').innerHTML='';return false}
+// Generate one cycle by repeated multiplication. p² stays below 2^53.
+let cycleLength = 0;
+function powerMode(){
+  const {prime:p,base:g,exponent:m}=S;
+  cycleLength=0;
+  function invalid(message){
+    $('order').textContent='?';
+    $('dial').replaceChildren();
+    $('dial').setAttribute('aria-label',message);
+    $('hint').textContent='';
+    return err(message);
+  }
+  if(!Number.isInteger(p)||p<3||p>100000)return invalid('Choose a prime from 3 to 100,000.');
+  for(let i=2;i*i<=p;i++)if(p%i===0)return invalid('Choose a prime. '+p+' is divisible by '+i+'.');
+  if(!Number.isInteger(g)||g<2||g>=p)return invalid('Choose a whole base from 2 to '+(p-1)+'.');
+  if(!Number.isInteger(m)||m<0||m>1e12)return invalid('Use a whole exponent from 0 to 10¹².');
+  const values=[1];
+  for(let v=g;v!==1;v=v*g%p)values.push(v);
+  const q=values.length, pos=m%q, value=values[pos];
+  cycleLength=q;
+  $('order').textContent=q;
+  document.querySelector('[data-power=back]').disabled=m===0;
+  document.querySelector('[data-power=next]').disabled=m===1e12;
+  document.querySelector('[data-power=turn]').disabled=m+q>1e12;
+  const step=Math.ceil(q/(p<100?16:10));
+  // Keep a space for the selected position when sampling a large cycle.
+  const outer=[],inner=[];
+  for(let i=0;i<q;i+=step){
+    if(Math.min(mod(i-pos,q),mod(pos-i,q))<step)continue;
+    if(i>0 && q-i<step)continue;
+    outer.push({f:i/q,t:values[i]});
+    inner.push({f:i/q,t:i,c:'exponent'});
+  }
+  outer.push({f:pos/q,t:value,c:'now'});
+  inner.push({f:pos/q,t:pos,c:'now'});
+  dial({outer,inner,ticks:ringTicks(q,step),hub:70,
+    arcs:[{f:0,len:pos/q,r0:99,c:'fw'}],marks:[{f:pos/q,c:'mk1'}],
+    big:value,small:'mod '+p});
+  $('dial').setAttribute('aria-label',g+' to power '+m+' modulo '+p+' is '+value+'. Order '+q+'.');
+  $('hint').textContent='Inside: exponent within one turn. Outside: remainder. '+
+    (step>1?'Only selected positions are labelled. ':'')+'Tap to choose a position or use the arrow keys.';
+  const rows=[
+    ['Power',g+'<sup>'+m+'</sup> mod '+p+' = <b>'+value+'</b>'],
+    ['Turns',m+' = '+Math.floor(m/q)+' × '+q+' + '+pos],
+    ['Last step',m===0?'Start with 1':values[(pos+q-1)%q]+' × '+g+' mod '+p+' = '+value],
+    ['Same value','Exponents '+pos+' and '+(pos+q)+' both give '+value+'.'],
+    ...(m>=q?[['Wraparound','<b>'+m+' looks like '+pos+'</b> after encoding.']]:[]),
+    ['Score limit',Math.floor((q-1)/5)+' ballots at 5 points each before wraparound is possible.']
+  ];
+  out(rows);
+  const start=q<=16?0:Math.max(0,m-5);
+  const indices=Array.from({length:q<=16?q+1:11},(_,i)=>start+i);
+  const cells=fn=>indices.map(i=>'<td class="'+((q<=16?i===pos:i===m)?'now':i%q===0?'seam':'')+'">'+fn(i)+'</td>').join('');
+  $('below').innerHTML='<h2>'+(q<=16?'One full turn':'Nearby powers')+'</h2>'+
+    '<div class="scroll"><table class="strip"><tr><th>Exponent</th>'+cells(i=>i)+'</tr>'+
+    '<tr><th>Value</th>'+cells(i=>values[i%q])+'</tr></table></div>'+
+    '<p>Every '+q+' steps the value returns to 1. The modulus '+p+' sets the arithmetic. The order '+q+' sets the length of the cycle.</p>'+
+    '<h2>Why this matters for votes</h2><p>Try the two STAR presets. With 204 perfect scores, the total is 1020. It lands on the same slot as 1 because the cycle has 1019 steps. STAR Toy checks the limit before counting.</p>'+
+    '<p>Here you see the encoded score before encryption. <a href="https://masiarek.github.io/star-toy/he.html">Continue to the encryption lab →</a></p>';
+}
+function movePower(m){
+  if(!cycleLength)return;
+  S.exponent=Math.max(0,Math.min(1e12,m));
+  fill();render();
+}
+function fill(){
+  for(const id of ['prime','base','exponent'])$(id).value=S[id];
+  for(const id of ['n','lo','x','k','a','b'])$(id).value=S[id];
+  $('num').value=S.num;$('ty').value=S.ty;$('oa').value=S.oa;$('ob').value=S.ob;$('op').value=S.op;
+}
+function renderPowerControls(){
+  $('t-power').setAttribute('aria-pressed',S.mode==='power');
+  $('f-power').hidden=S.mode!=='power';
+}
+function render(){
+  renderPowerControls();
+  for(const m of ['step','dist','ovf'])$('t-'+m).setAttribute('aria-pressed',S.mode===m);
+  $('f-common').hidden=S.mode==='ovf';$('f-step').hidden=S.mode!=='step';$('f-dist').hidden=S.mode!=='dist';$('f-ovf').hidden=S.mode!=='ovf';
+  $('lo-l').hidden=S.num!=='lo';
+  $('tap-a').setAttribute('aria-pressed',S.tap==='a');$('tap-b').setAttribute('aria-pressed',S.tap==='b');
+  try{localStorage.setItem('star-wrap-explorer',JSON.stringify(S))}catch(e){}
+  if(S.mode==='power'){$('f-common').hidden=true;return powerMode();}
+  if(S.mode==='ovf')return ovfMode();
+  if(!(Number.isInteger(S.n)&&S.n>=1&&S.n<=100000))return err('n must be a whole number from 1 to 100,000.');
+  for(const id of ['x','k','a','b','lo'])if(!Number.isInteger(S[id])||Math.abs(S[id])>1e12)return err(`${id} must be a whole number (up to 10¹² in size).`);
+  if(S.mode==='step')stepMode();else distMode();
+}
+function readInputs(){
+  if(S.mode==='power'){
+    for(const id of ['prime','base','exponent'])S[id]=$(id).valueAsNumber;
+    return;
+  }
+  for(const id of ['n','lo','x','k','a','b']){const v=$(id).value.trim();S[id]=v===''?NaN:Number(v)}
+  S.num=$('num').value;S.ty=$('ty').value;S.oa=$('oa').value;S.ob=$('ob').value;S.op=$('op').value;
+}
+document.querySelector('main').addEventListener('input',e=>{if(e.target.matches('input,select')){readInputs();render()}});
+document.addEventListener('click',e=>{
+  const bt=e.target.closest('button');if(!bt)return;
+  if(bt.dataset.power){
+    const m=S.exponent;
+    return movePower({zero:0,back:m-1,next:m+1,turn:m+cycleLength}[bt.dataset.power]);
+  }
+  if(bt.dataset.p){Object.assign(S,{names:null,nlo:0},PRE[+bt.dataset.p].s);fill();render();return}
+  if(bt.dataset.m){S.mode=bt.dataset.m;render();return}
+  if(bt.dataset.tap){S.tap=bt.dataset.tap;render();return}
+  if(bt.dataset.k){if(!Number.isInteger(S.k))S.k=0;const d=bt.dataset.k;S.k+=d==='n'?S.n:d==='-n'?-S.n:+d;$('k').value=S.k;render();return}
+  if(bt.dataset.set){const w=BigInt(+S.ty.slice(1)),sg=S.ty[0]==='i',M=1n<<w,h=M>>1n;
+    if(bt.dataset.set==='b1'){S.ob='1'}else{const v=bt.dataset.set==='min'?(sg?-h:0n):(sg?h-1n:M-1n);S.oa=String(v)}
+    fill();render()}
+});
+$('dial').addEventListener('click',e=>{
+  const r=$('dial').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*440,y=(e.clientY-r.top)/r.height*440;
+  if(Math.hypot(x-C,y-C)<40)return;
+  const f=mod(Math.atan2(x-C,C-y)/(2*Math.PI),1);
+  if(S.mode==='power')return movePower(Math.round(f*cycleLength)%cycleLength);
+  if(S.mode==='ovf'){const w=+S.ty.slice(1),M=1n<<BigInt(w);let s=BigInt(Math.round(f*Number(M)))%M;if(S.ty[0]==='i'&&s>=M>>1n)s-=M;S.oa=String(s)}
+  else{if(!Number.isInteger(S.n)||S.n<1)return;const s=mod(Math.round(f*S.n),S.n),v=wv(s);if(S.mode==='step')S.x=v;else S[S.tap]=v}
+  fill();render();
+});
+$('dial').addEventListener('keydown',e=>{
+  const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(!d)return;e.preventDefault();
+  if(S.mode==='power')return movePower(S.exponent+d);
+  if(S.mode==='step'){if(Number.isInteger(S.k))S.k+=d}
+  else if(S.mode==='dist'){if(Number.isInteger(S[S.tap]))S[S.tap]+=d}
+  else{try{const w=BigInt(+S.ty.slice(1)),sg=S.ty[0]==='i',M=1n<<w,h=M>>1n,mn=sg?-h:0n,mx=sg?h-1n:M-1n;let v=BigInt(String(S.oa).trim().replace(/^[−–]/,'-'))+BigInt(d);if(v>mx)v=mn;if(v<mn)v=mx;S.oa=String(v)}catch(x){}}
+  fill();render();
+});
+if(location.hash==='#powers')Object.assign(S,PRE[0].s);
+fill();render();
+$('startup').hidden=true;
+}
+</script>
+</body>
+</html>
