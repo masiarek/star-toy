@@ -2,6 +2,11 @@
 
 [Visit the website](https://masiarek.github.io/star-toy/) · [Try the interactive encryption lab](https://masiarek.github.io/star-toy/he.html)
 
+**New to homomorphic encryption?** [Start with 2 + 3](https://masiarek.github.io/star-toy/learn.html#0).
+[Brush up on the math](https://masiarek.github.io/star-toy/learn.html#basics) or jump right in.
+The first four lessons use only two numbers. No terminal or knowledge of elections needed.
+[Optional math and voting lessons](https://masiarek.github.io/star-toy/learn.html) include an encrypted STAR count using synthetic examples from the [STAR Voting Library](https://github.com/masiarek/star-voting-library/tree/master/01_STAR/02_Examples/cases).
+
 This is a small, safe playground for one big idea: **counting votes without opening anyone's ballot.**
 You don't need any cryptography or programming background.
 If you can add, multiply and divide with a remainder, you can follow every step.
