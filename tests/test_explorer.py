@@ -10,7 +10,7 @@ from tests.test_he import CHROME
 PAGE = Path(__file__).resolve().parents[1] / "explorer.html"
 
 
-def exercise(page):
+def exercise(page, fragment="#powers"):
     cases = [(p, g, m, q, pow(g, m, p))
              for p, g, q in [(23, 4, 11), (23, 5, 22), (2039, 4, 1019), (59183, 32616, 127)]
              for m in [0, 5, q - 1, q, q + 1, 1015, 1020]]
@@ -21,6 +21,29 @@ def exercise(page):
       if (!ok) { document.body.dataset.failure = label; throw Error(label); }
     }
     check(find('#startup').hidden, 'startup');
+    if(location.hash==='#bulletin'){
+      check(!find('#f-he').hidden && +find('.big').textContent===11,'bulletin deep link');
+      for(const p of [47,23,467]){
+        setInput('#hp',p);
+        const q=(p-1)/2;
+        for(const key of [1,3,q-1]){
+          setInput('#sk',key);
+          for(const values of [[2,5,4],[0,0,0],[q-1,q-1,q-1]]){
+            values.forEach((v,i)=>setInput('[data-r="'+i+'"]',v));
+            const product=()=>find('tr.sum .mono').textContent;
+            const before=product();
+            const expected=values.reduce((a,b)=>a+b)%q;
+            for(const action of ['shuffle','nonce']){
+              find('[data-he="'+action+'"]').click();
+              check(+find('.big').textContent===expected, [p,key,values,action]);
+              if(action==='shuffle')check(product()===before,'product order');
+            }
+          }
+        }
+      }
+      setInput('#sk',0);
+      check(find('#err').textContent && !find('#dial circle'),'invalid key');
+    }
     for (const button of document.querySelectorAll('[data-p]')) {
       button.click();
       check(!find('#err').textContent && find('#dial circle'), button.textContent);
@@ -51,7 +74,7 @@ def exercise(page):
         test = Path(folder) / "dial.html"
         test.write_text(page.replace("</html>", checks + "</html>"))
         run = subprocess.run([CHROME, "--headless", "--disable-gpu", "--no-first-run",
-                              "--user-data-dir=" + folder, "--dump-dom", test.as_uri() + "#powers"],
+                              "--user-data-dir=" + folder, "--dump-dom", test.as_uri() + fragment],
                              capture_output=True, text=True, timeout=30)
         return run.stdout.partition("<body")[2][:140], run.stderr[-300:]
 
@@ -60,4 +83,8 @@ def exercise(page):
 class ExplorerTests(unittest.TestCase):
     def test_explorer(self):
         body, log = exercise(PAGE.read_text())
+        self.assertIn('data-passed="yes"', body, log + body)
+
+    def test_bulletin(self):
+        body, log = exercise(PAGE.read_text(), "#bulletin")
         self.assertIn('data-passed="yes"', body, log + body)

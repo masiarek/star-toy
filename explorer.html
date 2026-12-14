@@ -27,7 +27,7 @@ a{color:var(--blue)}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
 .ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px}
 .ctl label{display:grid;gap:4px;font-weight:600;font-size:15px}
-input,select{font:16px "IBM Plex Sans",sans-serif;padding:9px 11px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:44px}
+input,select{max-width:100%;font:16px "IBM Plex Sans",sans-serif;padding:9px 11px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:44px}
 input{width:8.5em}
 input.wide{width:13em}
 input:focus-visible,select:focus-visible,button:focus-visible,svg:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -84,6 +84,12 @@ table.lang td,table.lang th{border:1px solid var(--line);padding:6px 10px;text-a
 table.lang th{background:var(--panel);font-weight:600}
 .note{color:var(--mut);font-size:15px;max-width:75ch}
 ul.note{padding-left:20px;margin:14px 0 0}ul.note li{margin-bottom:6px}
+.recs{display:flex;flex-wrap:wrap;gap:10px 14px;margin-bottom:12px}
+.rec{display:flex;gap:6px;align-items:end}
+.rec label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.rec input{width:6em}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px 28px;align-items:start}
+table.lang tr.sum td{background:var(--hl);font-weight:600}
 @media(max-width:860px){.explorer{grid-template-columns:minmax(0,1fr)}.stage{order:-1}}
 @media(max-width:600px){table.lang{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 [hidden]{display:none!important}
@@ -97,9 +103,9 @@ ul.note{padding-left:20px;margin:14px 0 0}ul.note li{margin-bottom:6px}
 <body>
 <header class="band cover">
 <div class="wrap">
-<a style="color:white" href="./index.html">← STAR Toy</a>
+<a style="color:white" href="./index.html">← STAR Toy</a> · <a style="color:white" href="wrap-around.html">Read the lesson</a>
 <h1>Modular wrap-around explorer</h1>
-<p>Walk around a clock or multiply around a circle. In Exponentiation, each step multiplies by the base and keeps the remainder. Try a preset below.</p>
+<p>Counting mod <i>n</i> runs round a circle of <i>n</i> slots. Step round the dial, measure the way between two slots, watch integers wrap, explore modular powers, or multiply encrypted pairs to open a total. This demonstration displays all inputs and keys. Use only fictional values. Pick an example:</p>
 <div class="chips" id="pre"></div>
 <p id="startup">Loading the dial… If it stays blank, enable JavaScript and reload in a current browser.</p>
 </div>
@@ -113,6 +119,7 @@ ul.note{padding-left:20px;margin:14px 0 0}ul.note li{margin-bottom:6px}
 <button id="t-step" data-m="step">Step round</button>
 <button id="t-dist" data-m="dist">Distance</button>
 <button id="t-ovf" data-m="ovf">Integer overflow</button>
+<button id="t-he" data-m="he">Encrypted bulletin</button>
 </div>
 
 <div id="f-power" hidden>
@@ -187,6 +194,29 @@ ul.note{padding-left:20px;margin:14px 0 0}ul.note li{margin-bottom:6px}
 </div>
 </div>
 
+<div id="f-he">
+<p><b>Can 2 + 5 + 4 open as zero?</b> Try p = 47, then p = 23. The pairs multiply modulo p, but the sum wraps after q steps. <a href="wrap-around.html#two-clocks">Why two numbers?</a></p>
+<p class="note">This simulated bulletin stays in your browser. It publishes nothing. Use fictional values only.</p>
+<div class="ctl">
+<label>Numbers mod <i>p</i><select id="hp">
+<option value="23">p = 23, g = 4: powers repeat every 11</option>
+<option value="47">p = 47, g = 4: powers repeat every 23</option>
+<option value="467">p = 467, g = 4: powers repeat every 233</option>
+</select></label>
+<label>Secret key <i>x</i><input id="sk" type="number" step="1" min="1"></label>
+</div>
+<div id="recs" class="recs"></div>
+<div class="ctl">
+<button data-he="add">Add a row</button>
+<button data-he="shuffle">Shuffle the bulletin</button>
+<button data-he="nonce">New nonces</button>
+</div>
+<div class="ctl" role="group" aria-label="Bulletin labels">
+<button id="lab-row" data-lab="row">Label: row number</button>
+<button id="lab-hash" data-lab="hash">Label: hash</button>
+</div>
+</div>
+
 <p class="err" id="err" role="status"></p>
 <dl class="read" id="out"></dl>
 </section>
@@ -232,9 +262,11 @@ const PRE=[
  {t:'i8: 127 + 1',s:{mode:'ovf',ty:'i8',oa:'127',ob:'1',op:'+'}},
  {t:'i8: 100 + 100',s:{mode:'ovf',ty:'i8',oa:'100',ob:'100',op:'+'}},
  {t:'u8: 200 × 3',s:{mode:'ovf',ty:'u8',oa:'200',ob:'3',op:'×'}},
- {t:'i32: max + 1',s:{mode:'ovf',ty:'i32',oa:'2147483647',ob:'1',op:'+'}}
+ {t:'i32: max + 1',s:{mode:'ovf',ty:'i32',oa:'2147483647',ob:'1',op:'+'}},
+ {t:'Encrypted bulletin: 2, 5, 4',s:{mode:'he',hp:47,sk:3,recs:[2,5,4],ord:[1,2,0],lab:'row',seed:1}},
+ {t:'Bulletin with p = 23: the total wraps',s:{mode:'he',hp:23,sk:3,recs:[2,5,4],ord:[1,2,0],lab:'row',seed:1}}
 ];
-const D={prime:23,base:4,exponent:5,mode:'power',n:12,num:'one',lo:0,names:null,nlo:0,x:9,k:100,a:350,b:10,tap:'b',ty:'u8',oa:'250',ob:'10',op:'+'};
+const D={prime:23,base:4,exponent:5,mode:'power',n:12,num:'one',lo:0,names:null,nlo:0,x:9,k:100,a:350,b:10,tap:'b',ty:'u8',oa:'250',ob:'10',op:'+',hp:47,sk:3,recs:[2,5,4],ord:[1,2,0],lab:'row',seed:1};
 let S=Object.assign({},D);
 try{const v=JSON.parse(localStorage.getItem('star-wrap-explorer')||'null');if(v&&typeof v==='object')for(const key in D)if(key in v&&typeof v[key]===typeof D[key]||key==='names'&&key in v)S[key]=v[key]}catch(e){}
 
@@ -245,7 +277,7 @@ const otherExamples=document.createElement('details');
 otherExamples.innerHTML='<summary style="cursor:pointer;margin-top:12px">Clock, distance and overflow examples</summary><div class="chips"></div>';
 $('pre').after(otherExamples);
 for(const button of Array.from($('pre').children).slice(4)){
-  otherExamples.lastElementChild.append(button);
+  if(PRE[button.dataset.p].s.mode!=='he')otherExamples.lastElementChild.append(button);
 }
 
 /* ---------- numbering ---------- */
@@ -416,9 +448,92 @@ function ovfMode(){
    `<h2>What the languages do</h2><p class="note">With <code>let a: ${esc(S.ty)} = ${esc(fmt(a))};</code> and <code>let b: ${esc(S.ty)} = ${esc(fmt(b))};</code> Illustrative runtime inputs. Rust may diagnose constant overflow at compile time.</p><table class="lang stack"><thead><tr><th>Language</th><th>Code</th><th>Result</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td><code>${esc(r[1])}</code></td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table>`;
 }
 
+/* ---------- encrypted bulletin (toy exponential ElGamal) ---------- */
+const POW=(b,e,p)=>{let r=1;b=mod(b,p);while(e>0){if(e&1)r=r*b%p;b=b*b%p;e=Math.floor(e/2)}return r};
+const rot=(x,n)=>(x>>>n|x<<(32-n))>>>0;
+const PR=[];for(let k=2;PR.length<64;k++)if(PR.every(p=>k%p))PR.push(k);
+const FR=x=>((x-Math.floor(x))*4294967296)>>>0;
+const SK=PR.map(p=>FR(Math.cbrt(p))),SH=PR.slice(0,8).map(p=>FR(Math.sqrt(p)));
+function sha256(str){
+  const b=[...new TextEncoder().encode(str)],l=b.length*8;
+  b.push(128);while(b.length%64!==56)b.push(0);
+  for(let i=7;i>=0;i--)b.push(Math.floor(l/2**(8*i))&255);
+  let h=SH.slice();
+  for(let o=0;o<b.length;o+=64){
+    const w=[];
+    for(let i=0;i<16;i++)w[i]=(b[o+4*i]<<24|b[o+4*i+1]<<16|b[o+4*i+2]<<8|b[o+4*i+3])>>>0;
+    for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rot(x,7)^rot(x,18)^(x>>>3))+w[i-7]+(rot(y,17)^rot(y,19)^(y>>>10)))>>>0}
+    let [A,B,Cc,Dd,E,F,G,H]=h;
+    for(let i=0;i<64;i++){
+      const t1=(H+(rot(E,6)^rot(E,11)^rot(E,25))+((E&F)^(~E&G))+SK[i]+w[i])>>>0;
+      const t2=((rot(A,2)^rot(A,13)^rot(A,22))+((A&B)^(A&Cc)^(B&Cc)))>>>0;
+      H=G;G=F;F=E;E=(Dd+t1)>>>0;Dd=Cc;Cc=B;B=A;A=(t1+t2)>>>0;
+    }
+    h=h.map((v,i)=>(v+[A,B,Cc,Dd,E,F,G,H][i])>>>0);
+  }
+  return h.map(v=>v.toString(16).padStart(8,'0')).join('');
+}
+const HC={};const hashOf=i=>HC[i]??=sha256('row '+(i+1)).slice(0,12);
+function recList(){
+  const R0=Array.isArray(S.recs)?S.recs:[];
+  $('recs').innerHTML=R0.map((m,i)=>`<div class="rec"><label>Row ${i+1}<input data-r="${i}" type="number" step="1" min="0" value="${Number.isFinite(m)?m:''}"></label><button data-del="${i}" aria-label="Remove row ${i+1}"${R0.length<2?' disabled':''}>Remove</button></div>`).join('');
+}
+function heMode(){
+  const p=S.hp,g=4,q=(p-1)/2;
+  if(![23,47,467].includes(p))return err('Pick one of the listed values of p.');
+  if(!Number.isInteger(S.sk)||S.sk<1||S.sk>q-1)return err(`The secret key x must be a whole number from 1 to ${q-1} for p = ${p}.`);
+  if(!Array.isArray(S.recs)||!S.recs.length)return err('Add a row.');
+  const bad=S.recs.findIndex(m=>!Number.isInteger(m)||m<0||m>q-1);
+  if(bad>=0)return err(`Row ${bad+1}: a value must be a whole number from 0 to ${q-1} when p = ${p}.`);
+  const n=S.recs.length;
+  if(!Array.isArray(S.ord)||S.ord.length!==n||[...S.ord].sort((a,b)=>a-b).some((v,i)=>v!==i))S.ord=[...Array(n).keys()];
+  if(!Number.isInteger(S.seed))S.seed=1;
+  const h=POW(g,S.sk,p),base=mod(S.seed*7,q-1);
+  const rows=S.recs.map((m,i)=>{const r=1+mod(base+i*3,q-1);return{i,m,r,c1:POW(g,r,p),c2:POW(g,m,p)*POW(h,r,p)%p}});
+  const C1=rows.reduce((a,x)=>a*x.c1%p,1),C2=rows.reduce((a,x)=>a*x.c2%p,1);
+  const s=POW(C1,S.sk,p),si=POW(s,p-2,p),GT=C2*si%p;
+  let T=0;while(T<q&&POW(g,T,p)!==GT)T++;
+  const sum=S.recs.reduce((a,b)=>a+b,0),plus=S.recs.join(' + ');
+  /* dial: the hidden values add round a circle of q slots */
+  const st=q<=36?1:stepFor(q,String(q).length),ticks=[],outer=[],inner=[];
+  const minor=q>180?Math.max(1,Math.floor(st/5)):1;
+  for(let i=0;i<q;i+=minor)ticks.push({f:i/q,mj:i%st===0});
+  for(let i=0;i<q;i+=st)if(i===0||q-i>=st/2)outer.push({f:i/q,t:String(i),c:i===T?'now':''});
+  if(q<=23)for(let i=0;i<q;i++)inner.push({f:i/q,t:String(POW(g,i,p)),c:'dim'});
+  const spiral=sum>q,tot=Math.max(sum,1),rad=v=>spiral?(R-12)-(R-12-80)*(v/tot):R-12;
+  const arcs=[];let c=0;
+  for(const x of rows)if(x.m){arcs.push({f:c/q,len:x.m/q,r0:rad(c),r1:rad(c+x.m),c:'fw',lab:'+'+x.m,lr:Math.max(rad(c+x.m/2)-38,74)});c+=x.m}
+  dial({ticks,outer,inner,arcs,marks:[{f:0,c:'mk0'},{f:T/q,c:'mk1'}],big:String(T),small:sum>=q?`${sum} wrapped to ${T}`:'opened total'});
+  out([
+    ['Numbers',`mod <i>p</i> = ${p}; powers of ${g} repeat every <i>q</i> = ${q} steps`],
+    ['Secret key',`<i>x</i> = ${S.sk} (shown here for learning)`],
+    ['Public key',`<i>h</i> = ${g}${sup(S.sk)} mod ${p} = <b>${h}</b>`],
+    ['Encrypt m',`(${g}ʳ, ${g}ᵐ · ${h}ʳ) mod ${p}, with a new nonce <i>r</i> for each row`],
+    ['Anyone',`multiplies all the pairs: (C₁, C₂) = <b>(${C1}, ${C2})</b>`],
+    ['Key holder',`s = C₁ˣ = ${C1}${sup(S.sk)} mod ${p} = ${s}; s⁻¹ = ${si}; C₂ · s⁻¹ mod ${p} = ${GT}`],
+    ['Look up',`${GT} = ${g}${sup(T)} mod ${p}, so the total is <b>${T}</b>`],
+    ['Check',sum<q?`${plus} = ${sum} ✓`:`${plus} = ${sum}, but powers of ${g} repeat every ${q}: ${sum} mod ${q} = <b>${T}</b>. The total wrapped. Choose a group whose order exceeds the sum or reduce the inputs.`]
+  ]);
+  $('dial').setAttribute('aria-label',`Circle of ${q} slots: the hidden values ${plus} add up to ${T} mod ${q}`);
+  $('hint').textContent=q<=23?`What the key holder learns: the values add round a circle of ${q} slots. Inner ring: ${g}ᵐ mod ${p}, the code for each value m.`:`What the key holder learns: the values add round a circle of ${q} slots.`;
+  const L=i=>S.lab==='hash'?hashOf(i):`row ${i+1}`;
+  $('below').innerHTML=`<div class="two">
+<div><h2>Your records (private)</h2><table class="lang"><thead><tr><th>Row</th><th>Value m</th><th>Nonce r</th><th>Encrypted pair</th></tr></thead><tbody>${rows.map(x=>`<tr><td>row ${x.i+1}</td><td>${x.m}</td><td>${x.r}</td><td class="mono">(${x.c1}, ${x.c2})</td></tr>`).join('')}</tbody></table></div>
+<div><h2>Public bulletin</h2><table class="lang"><thead><tr><th>${S.lab==='hash'?'Row id (hash)':'Row'}</th><th>Encrypted value</th></tr></thead><tbody>${S.ord.map(i=>`<tr><td${S.lab==='hash'?' class="mono"':''}>${esc(L(i))}</td><td class="mono">(${rows[i].c1}, ${rows[i].c2})</td></tr>`).join('')}<tr class="sum"><td>All pairs multiplied</td><td class="mono">(${C1}, ${C2})</td></tr><tr class="sum"><td>Opened by the key holder</td><td>${T}</td></tr></tbody></table></div>
+</div>
+<ul class="note">
+<li>The bulletin shows labels and encrypted pairs. Different nonces give different pairs even for equal values. This page also displays the key and inputs, and uses predictable toy nonces. Never enter private data.</li>
+<li>The order does not matter: multiplying the pairs in any order gives the same (C₁, C₂). Press Shuffle the bulletin.</li>
+<li>New nonces change every pair on the bulletin, but not the opened total.</li>
+<li>Multiplying the pairs adds the hidden values in the exponent, and exponents of ${g} count mod ${q}: a total of ${q} or more wraps round, like an overflowing counter. Try p = 23, where 2 + 5 + 4 = 11 opens as 0.</li>
+<li>Toy sizes only: with p = ${p} anyone could try all ${q} powers and read every row. A holder of the full secret key can decrypt individual rows as well as the total. This demonstration chooses to open only the total.</li>
+<li>The hash label is the first 12 hex digits of SHA-256 of the text "row 1", "row 2" and so on. SHA-256 is itself built from additions mod 2³². These predictable labels reveal the row number to anyone who repeats the calculation. Shuffling demonstrates order independence, not anonymity.</li>
+</ul>`;
+}
+
 /* ---------- glue ---------- */
 function out(rows){$('out').innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');$('err').textContent=''}
-function err(m){$('err').textContent=m;$('out').innerHTML='';$('below').innerHTML='';return false}
+function err(m){$('dial').replaceChildren();$('dial').setAttribute('aria-label',m);$('hint').textContent='';$('err').textContent=m;$('out').innerHTML='';$('below').innerHTML='';return false}
 // Generate one cycle by repeated multiplication. p² stays below 2^53.
 let cycleLength = 0;
 function powerMode(){
@@ -488,6 +603,7 @@ function fill(){
   for(const id of ['prime','base','exponent'])$(id).value=S[id];
   for(const id of ['n','lo','x','k','a','b'])$(id).value=S[id];
   $('num').value=S.num;$('ty').value=S.ty;$('oa').value=S.oa;$('ob').value=S.ob;$('op').value=S.op;
+  $('hp').value=S.hp;$('sk').value=S.sk;recList();
 }
 function renderPowerControls(){
   $('t-power').setAttribute('aria-pressed',S.mode==='power');
@@ -495,13 +611,15 @@ function renderPowerControls(){
 }
 function render(){
   renderPowerControls();
-  for(const m of ['step','dist','ovf'])$('t-'+m).setAttribute('aria-pressed',S.mode===m);
-  $('f-common').hidden=S.mode==='ovf';$('f-step').hidden=S.mode!=='step';$('f-dist').hidden=S.mode!=='dist';$('f-ovf').hidden=S.mode!=='ovf';
+  for(const m of ['step','dist','ovf','he'])$('t-'+m).setAttribute('aria-pressed',S.mode===m);
+  $('f-common').hidden=S.mode==='ovf'||S.mode==='he';$('f-step').hidden=S.mode!=='step';$('f-dist').hidden=S.mode!=='dist';$('f-ovf').hidden=S.mode!=='ovf';$('f-he').hidden=S.mode!=='he';
   $('lo-l').hidden=S.num!=='lo';
   $('tap-a').setAttribute('aria-pressed',S.tap==='a');$('tap-b').setAttribute('aria-pressed',S.tap==='b');
-  try{localStorage.setItem('star-wrap-explorer',JSON.stringify(S))}catch(e){}
+  $('lab-row').setAttribute('aria-pressed',S.lab!=='hash');$('lab-hash').setAttribute('aria-pressed',S.lab==='hash');
+  try{localStorage.setItem('star-wrap-explorer',JSON.stringify(S,(k,v)=>['sk','recs','ord'].includes(k)?undefined:v))}catch(e){}
   if(S.mode==='power'){$('f-common').hidden=true;return powerMode();}
   if(S.mode==='ovf')return ovfMode();
+  if(S.mode==='he')return heMode();
   if(!(Number.isInteger(S.n)&&S.n>=1&&S.n<=100000))return err('n must be a whole number from 1 to 100,000.');
   for(const id of ['x','k','a','b','lo'])if(!Number.isInteger(S[id])||Math.abs(S[id])>1e12)return err(`${id} must be a whole number (up to 10¹² in size).`);
   if(S.mode==='step')stepMode();else distMode();
@@ -513,6 +631,8 @@ function readInputs(){
   }
   for(const id of ['n','lo','x','k','a','b']){const v=$(id).value.trim();S[id]=v===''?NaN:Number(v)}
   S.num=$('num').value;S.ty=$('ty').value;S.oa=$('oa').value;S.ob=$('ob').value;S.op=$('op').value;
+  S.hp=Number($('hp').value);const sk=$('sk').value.trim();S.sk=sk===''?NaN:Number(sk);
+  S.recs=[...document.querySelectorAll('[data-r]')].map(i=>i.value.trim()===''?NaN:Number(i.value));
 }
 document.querySelector('main').addEventListener('input',e=>{if(e.target.matches('input,select')){readInputs();render()}});
 document.addEventListener('click',e=>{
@@ -521,7 +641,15 @@ document.addEventListener('click',e=>{
     const m=S.exponent;
     return movePower({zero:0,back:m-1,next:m+1,turn:m+cycleLength}[bt.dataset.power]);
   }
-  if(bt.dataset.p){Object.assign(S,{names:null,nlo:0},PRE[+bt.dataset.p].s);fill();render();return}
+  if(bt.dataset.p){Object.assign(S,{names:null,nlo:0},JSON.parse(JSON.stringify(PRE[+bt.dataset.p].s)));fill();render();return}
+  if(bt.dataset.lab){S.lab=bt.dataset.lab;render();return}
+  if(bt.dataset.del){const i=+bt.dataset.del;if(S.recs.length<2)return;S.recs.splice(i,1);S.ord=S.ord.filter(j=>j!==i).map(j=>j>i?j-1:j);recList();render();return}
+  if(bt.dataset.he){
+    const a=bt.dataset.he,n=S.recs.length;
+    if(a==='add'&&n<8){S.recs.push(1);if(Array.isArray(S.ord)&&S.ord.length===n)S.ord.splice(Math.floor(Math.random()*(n+1)),0,n);recList()}
+    if(a==='shuffle'&&n>1){const old=S.ord.join();for(let t=0;t<12&&S.ord.join()===old;t++)for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[S.ord[i],S.ord[j]]=[S.ord[j],S.ord[i]]}}
+    if(a==='nonce')S.seed=(Number.isInteger(S.seed)?S.seed:1)+1;
+    render();return}
   if(bt.dataset.m){S.mode=bt.dataset.m;render();return}
   if(bt.dataset.tap){S.tap=bt.dataset.tap;render();return}
   if(bt.dataset.k){if(!Number.isInteger(S.k))S.k=0;const d=bt.dataset.k;S.k+=d==='n'?S.n:d==='-n'?-S.n:+d;$('k').value=S.k;render();return}
@@ -530,6 +658,7 @@ document.addEventListener('click',e=>{
     fill();render()}
 });
 $('dial').addEventListener('click',e=>{
+  if(S.mode==='he')return;
   const r=$('dial').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*440,y=(e.clientY-r.top)/r.height*440;
   if(Math.hypot(x-C,y-C)<40)return;
   const f=mod(Math.atan2(x-C,C-y)/(2*Math.PI),1);
@@ -539,14 +668,21 @@ $('dial').addEventListener('click',e=>{
   fill();render();
 });
 $('dial').addEventListener('keydown',e=>{
-  const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(!d)return;e.preventDefault();
+  const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(!d||S.mode==='he')return;e.preventDefault();
   if(S.mode==='power')return movePower(S.exponent+d);
   if(S.mode==='step'){if(Number.isInteger(S.k))S.k+=d}
   else if(S.mode==='dist'){if(Number.isInteger(S[S.tap]))S[S.tap]+=d}
   else{try{const w=BigInt(+S.ty.slice(1)),sg=S.ty[0]==='i',M=1n<<w,h=M>>1n,mn=sg?-h:0n,mx=sg?h-1n:M-1n;let v=BigInt(String(S.oa).trim().replace(/^[−–]/,'-'))+BigInt(d);if(v>mx)v=mn;if(v<mn)v=mx;S.oa=String(v)}catch(x){}}
   fill();render();
 });
-if(location.hash==='#powers')Object.assign(S,PRE[0].s);
+function loadLesson(){
+  const mode = {'#powers':'power','#bulletin':'he'}[location.hash];
+  if(!mode)return;
+  const preset = PRE.find(item=>item.s.mode===mode);
+  Object.assign(S,JSON.parse(JSON.stringify(preset.s)));
+}
+window.addEventListener('hashchange',()=>{loadLesson();fill();render()});
+loadLesson();
 fill();render();
 $('startup').hidden=true;
 }

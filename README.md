@@ -23,6 +23,8 @@ cd star-toy
 Already have a copy? Just `cd` into its folder.
 If you see `Unknown command: ./star-toy` or `command not found`, you're in another folder: `cd` into star-toy again.
 
+[Read the modular arithmetic lesson](https://masiarek.github.io/star-toy/wrap-around.html) · [Try the encrypted bulletin](https://masiarek.github.io/star-toy/explorer.html#bulletin)
+
 **Optional warm-up:** [Explore modular powers](https://masiarek.github.io/star-toy/explorer.html#powers) or open `explorer.html` locally.
 Select Exponentiation and press **+q**. Why does the exponent change from 5 to 16 while the value stays 12?
 
