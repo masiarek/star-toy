@@ -1,5 +1,7 @@
 # What the STAR Toy shortcuts mean
 
+[Start with two hidden numbers](https://masiarek.github.io/star-toy/learn.html#0) · [Try the three-voter election](https://masiarek.github.io/star-toy/learn.html#9)
+
 A shortcut is a choice that makes the exercise easier to follow.
 Each one changes what you can conclude from the result.
 The L-numbers in the lesson output point to these choices.

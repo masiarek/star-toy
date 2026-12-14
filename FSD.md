@@ -50,6 +50,12 @@ Both prefer C, who wins 2–0.
 
 <a id="lesson-1"></a>
 
+The [browser course](https://masiarek.github.io/star-toy/learn.html) teaches encrypted addition in four lessons independently of voting.
+Optional activities cover modular arithmetic, trustees, three-ballot STAR counts and the limits of public evidence.
+The browser uses the toy-v1 tie rules and opens aggregate pairs for the selected comparisons.
+The browser course stores only progress and the last lesson locally.
+Quiz answers do not restrict navigation.
+
 ### A five-minute warm-up
 
 The [modular explorer](https://masiarek.github.io/star-toy/explorer.html#powers) shows the exponent within a turn and the corresponding power modulo a prime.
