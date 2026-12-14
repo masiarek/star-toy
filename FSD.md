@@ -55,6 +55,9 @@ Both prefer C, who wins 2–0.
 The [modular explorer](https://masiarek.github.io/star-toy/explorer.html#powers) shows the exponent within a turn and the corresponding power modulo a prime.
 It computes the order from the first positive step that returns to 1.
 Adding a full turn changes the exponent and preserves the encoded value.
+The [encrypted bulletin](https://masiarek.github.io/star-toy/explorer.html#bulletin) demonstrates addition modulo the group order using synthetic inputs.
+Shuffling rows or changing nonces preserves the decoded total.
+Unlike the election simulator, this exercise deliberately allows wraparound and displays it.
 
 | Question | Work it out | Where it appears later |
 | --- | --- | --- |

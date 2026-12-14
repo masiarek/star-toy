@@ -110,6 +110,11 @@ The exercise scripts the decisions in advance, so it cannot demonstrate that a r
 
 ### L-10 · Why can 11 look like zero?
 
+[Try the encrypted bulletin](https://masiarek.github.io/star-toy/explorer.html#bulletin) with 2, 5 and 4.
+At p = 47 the order is 23, so the sum opens as 11.
+At p = 23 the order is 11, so the same inputs open as zero.
+[Read about the two clocks](https://masiarek.github.io/star-toy/wrap-around.html#two-clocks).
+
 [Open the power dial](https://masiarek.github.io/star-toy/explorer.html#powers), press **Start at 1**, then **+q**.
 Compare **STAR: 203 × 5** with **STAR: 204 × 5** to see what happens in the larger group.
 

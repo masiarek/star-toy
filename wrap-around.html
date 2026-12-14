@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Learn modular arithmetic with clocks, encrypted sums, ring buffers, overflow, and 14 worked exercises.">
+<meta charset="utf-8"><title>Modular wrap-around</title>
+<style>
+body{max-width:1100px;margin:0 auto;padding:24px 20px 48px;font:15px/1.45 Arial,Helvetica,sans-serif;color:#111;background:#fff}
+h1{font-size:28px;line-height:1.15;margin:0 0 12px}
+h2{font-size:22px;line-height:1.2;color:#1a3a9c;margin:32px 0 8px}
+h3{font-size:17px;line-height:1.2;margin:22px 0 6px}
+p{margin:0 0 9px}
+ul{margin:0 0 10px;padding-left:22px}
+li{margin:0 0 4px}
+table{font-size:14px;line-height:1.3}
+td{vertical-align:top}
+a{color:#1a56c4}
+body{font:17px/1.6 system-ui;max-width:920px;overflow-wrap:anywhere;color:#251939}
+nav{margin-bottom:2rem} h1{font:700 clamp(30px,5vw,46px)/1.1 Georgia}
+h2,h3{scroll-margin-top:16px} h2{color:#492088} h3{font-size:20px}
+table{display:block;overflow-x:auto;font-size:16px;line-height:1.5;margin:16px 0}
+td{min-width:6em}td:only-child{width:100vw}
+</style></head>
+<body>
+<nav><a href="index.html">← STAR Toy</a> · <a href="explorer.html#powers">Power dial</a> · <a href="explorer.html#bulletin">Encrypted bulletin</a> · <a href="#exercises">Exercises</a></nav>
+
+<h1>Modular wrap-around</h1>
+<p>Counting mod <i>n</i> runs round a circle: after <i>n</i> − 1 comes 0 again. That one idea is behind clocks, calendars, ring buffers, the Caesar cipher, compass headings and integer overflow. This lesson covers why the wrap happens, why you can wrap at any step, how to wrap without dividing, how to wrap into ranges other than 0 … <i>n</i> − 1, distances around a circle, and fixed-width integers, where wrapping is arithmetic mod 2<sup><i>w</i></sup>. Then tips, common mistakes, exercises with solutions, code, book chapters with page numbers, and videos.</p>
+<p>Builds on: Division algorithm and congruence mod n (remainders, congruence, and % for negative numbers in each language).</p>
+<p><a href="explorer.html#powers">Open the explorer</a> to try the clock, distance, overflow, exponentiation and encrypted bulletin. The bulletin multiplies encrypted pairs modulo <i>p</i>. The decoded sum wraps modulo the order <i>q</i>.</p>
+<p><a href="explorer.html#bulletin">Try the encrypted bulletin</a>. Keep the inputs 2, 5 and 4. Predict what happens when you switch from p = 47 to p = 23.</p>
+<h2>Part 1. The wrap: counting round a circle</h2>
+<table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;background:#fff4b8;padding:6px 10px">
+<p><b>Theorem (the wrap).</b> Let <i>n</i> be a positive integer. As <i>x</i> counts up one at a time, <i>x</i> mod <i>n</i> counts 0, 1, 2, …, <i>n</i> − 1 and then jumps back to 0:</p>
+<p style="font-size:13pt">(<i>x</i> + 1) mod <i>n</i> = (<i>x</i> mod <i>n</i>) + 1 when <i>x</i> mod <i>n</i> &lt; <i>n</i> − 1, and (<i>x</i> + 1) mod <i>n</i> = 0 when <i>x</i> mod <i>n</i> = <i>n</i> − 1.</p>
+<p>The pattern repeats with period <i>n</i>: (<i>x</i> + <i>k</i><i>n</i>) mod <i>n</i> = <i>x</i> mod <i>n</i> for every integer <i>k</i>.</p>
+</td></tr></table>
+<p></p>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><i>x</i></td><td style="border:1px solid #999;padding:2px 6px">any integer: a time, a position, an index, a count; positive, negative or zero</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><i>n</i></td><td style="border:1px solid #999;padding:2px 6px">the modulus: the number of slots on the circle (12 hours, 7 days, 26 letters, 2⁸ byte values); always &gt; 0</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><i>x</i> mod <i>n</i> = <i>x</i> − <i>n</i>⌊<i>x</i>/<i>n</i>⌋</td><td style="border:1px solid #999;padding:2px 6px">the slot <i>x</i> lands in; always one of 0, 1, …, <i>n</i> − 1</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><i>k</i></td><td style="border:1px solid #999;padding:2px 6px">a number of full turns round the circle; adding <i>k</i><i>n</i> changes nothing</td></tr>
+</table>
+
+<h3>Why it is true</h3>
+<p>By the division algorithm, <i>x</i> = <i>q</i><i>n</i> + <i>r</i> with 0 ≤ <i>r</i> &lt; <i>n</i>, and <i>r</i> = <i>x</i> mod <i>n</i>. Add 1: <i>x</i> + 1 = <i>q</i><i>n</i> + (<i>r</i> + 1).</p>
+<ul>
+<li>If <i>r</i> + 1 &lt; <i>n</i>, then <i>r</i> + 1 is a legal remainder, so (<i>x</i> + 1) mod <i>n</i> = <i>r</i> + 1.</li>
+<li>If <i>r</i> + 1 = <i>n</i> (that is, <i>r</i> = <i>n</i> − 1), then <i>x</i> + 1 = (<i>q</i> + 1)<i>n</i> + 0, so (<i>x</i> + 1) mod <i>n</i> = 0.</li>
+</ul>
+<p>Periodicity: <i>x</i> + <i>k</i><i>n</i> = (<i>q</i> + <i>k</i>)<i>n</i> + <i>r</i>, the same remainder <i>r</i>. Uniqueness of the remainder (the division algorithm) is what makes "the slot" well defined.</p>
+
+<h3>The picture</h3>
+<p>Wind the number line round a circle with <i>n</i> slots. Every multiple of <i>n</i> lands on slot 0, every number one more than a multiple of <i>n</i> lands on slot 1, and so on. Negative numbers wind the other way. Graham, Knuth and Patashnik use the same picture for real numbers: a circle of circumference <i>y</i>, where <i>x</i> mod <i>y</i> is where a traveller who walks a distance <i>x</i> ends up.</p>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b><i>x</i></b></td><td style="border:1px solid #999;padding:2px 6px;text-align:center">−6</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">−5</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">−4</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">−3</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">−2</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">−1</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">0</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">1</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">2</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">3</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">4</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">5</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">6</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">7</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">8</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">9</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b><i>x</i> mod 5</b></td><td style="border:1px solid #999;padding:2px 6px;text-align:center">4</td><td style="border:1px solid #999;padding:2px 6px;text-align:center;background:#fff4b8;font-weight:bold">0</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">1</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">2</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">3</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">4</td><td style="border:1px solid #999;padding:2px 6px;text-align:center;background:#fff4b8;font-weight:bold">0</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">1</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">2</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">3</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">4</td><td style="border:1px solid #999;padding:2px 6px;text-align:center;background:#fff4b8;font-weight:bold">0</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">1</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">2</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">3</td><td style="border:1px solid #999;padding:2px 6px;text-align:center">4</td></tr>
+</table>
+<p></p>
+<p>Read the bottom row left to right: 4, 0, 1, 2, 3, 4, 0, … it never leaves 0 … 4, and it never goes negative, even where <i>x</i> does.</p>
+<h2>Part 2. Wrap early or wrap late: the answer is the same</h2>
+<table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;background:#fff4b8;padding:6px 10px">
+<p><b>Theorem.</b> For <i>n</i> &gt; 0 and any integers <i>a</i>, <i>b</i>:</p>
+<p style="font-size:13pt">(<i>a</i> + <i>b</i>) mod <i>n</i> = ((<i>a</i> mod <i>n</i>) + (<i>b</i> mod <i>n</i>)) mod <i>n</i><br>
+(<i>a</i> − <i>b</i>) mod <i>n</i> = ((<i>a</i> mod <i>n</i>) − (<i>b</i> mod <i>n</i>)) mod <i>n</i><br>
+(<i>a</i> · <i>b</i>) mod <i>n</i> = ((<i>a</i> mod <i>n</i>) · (<i>b</i> mod <i>n</i>)) mod <i>n</i></p>
+</td></tr></table>
+<p></p>
+<h3>Why it is true</h3>
+<p>Write <i>a</i> = <i>q</i><i>n</i> + <i>r</i> and <i>b</i> = <i>q′</i><i>n</i> + <i>r′</i>, so <i>r</i> = <i>a</i> mod <i>n</i> and <i>r′</i> = <i>b</i> mod <i>n</i>. Then</p>
+<ul>
+<li><i>a</i> + <i>b</i> = (<i>q</i> + <i>q′</i>)<i>n</i> + (<i>r</i> + <i>r′</i>): <i>a</i> + <i>b</i> and <i>r</i> + <i>r′</i> differ by a multiple of <i>n</i>, so they are congruent and have the same remainder.</li>
+<li><i>a</i> − <i>b</i> = (<i>q</i> − <i>q′</i>)<i>n</i> + (<i>r</i> − <i>r′</i>): the same argument.</li>
+<li><i>a</i><i>b</i> = (<i>q</i><i>q′</i><i>n</i> + <i>q</i><i>r′</i> + <i>q′</i><i>r</i>)<i>n</i> + <i>r</i><i>r′</i>: everything except <i>r</i><i>r′</i> is a multiple of <i>n</i>.</li>
+</ul>
+<p>In the language of the previous lesson: <i>a</i> ≡ <i>a</i> mod <i>n</i> and <i>b</i> ≡ <i>b</i> mod <i>n</i>, and congruences can be added, subtracted and multiplied.</p>
+
+<h3>What it gives you</h3>
+<ul>
+<li><b>Wrap after every step</b> to keep numbers small: a running total, a position or a counter can be stored already wrapped, and it stays right.</li>
+<li><b>Big numbers become small:</b> 2026 · 2027 mod 10 = (6 · 7) mod 10 = 42 mod 10 = 2. No need to multiply out 4,106,702.</li>
+<li><b>Wrapping arithmetic</b> keeps the low <i>w</i> bits. For addition, subtraction and multiplication this gives the exact result modulo 2<sup><i>w</i></sup>. Part 6 explains when programming languages use this rule.</li>
+</ul>
+
+<h3>Where it stops: division and exponents</h3>
+<ul>
+<li><b>Division:</b> (12 / 4) mod 5 = 3, but (12 mod 5) / (4 mod 5) = 2/4 is not even an integer. A unique modular quotient requires a divisor coprime to n. For example, 4 is its own inverse mod 5, so 2 × 4 mod 5 = 3.</li>
+<li><b>Exponents.</b> You can reduce the base modulo <i>n</i>. Reducing the exponent by the same modulus generally fails. For example, 2¹⁰ mod 3 = 1, yet 2<sup>(10 mod 3)</sup> mod 3 = 2. When the base is coprime to the modulus, reduce the exponent by its <b>order</b>, the first positive exponent that gives 1. Here 2² mod 3 = 1, so the order is 2 and 10 mod 2 = 0.</li>
+</ul><h3 id="two-clocks">Two clocks in STAR Toy</h3>
+<p>For powers of 4 modulo 23, begin at exponent zero. Multiply by 4 and keep the remainder at each step.</p>
+<p><b>1 → 4 → 16 → 18 → 3 → 12 → 2 → 8 → 9 → 13 → 6 → 1</b></p>
+<p>The arithmetic uses <b>p = 23</b>. The cycle takes <b>q = 11</b> steps. So 4⁵ and 4¹⁶ both give 12 modulo 23. These are encoded values before encryption.</p>
+<p>With p = 2039 and g = 4, the order is 1019. At five points per ballot, 203 ballots give at most 1015. With 204 ballots, 1020 is possible. The exponent wraps to 1, giving the encoded value 4. The same 4 also encodes a single point. This is why STAR Toy checks the score limit.</p>
+<h2>Part 3. One-step wraps without %</h2>
+<p>When both numbers are already in 0 … <i>n</i> − 1, one comparison replaces the division.</p> The intermediate sum or difference must fit the type used to compute it.
+<table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;background:#fff4b8;padding:6px 10px">
+<p><b>Theorem.</b> If 0 ≤ <i>a</i>, <i>b</i> &lt; <i>n</i>, then</p>
+<p style="font-size:13pt">(<i>a</i> + <i>b</i>) mod <i>n</i> = <i>a</i> + <i>b</i> when <i>a</i> + <i>b</i> &lt; <i>n</i>, and <i>a</i> + <i>b</i> − <i>n</i> when <i>a</i> + <i>b</i> ≥ <i>n</i><br>
+(<i>a</i> − <i>b</i>) mod <i>n</i> = <i>a</i> − <i>b</i> when <i>a</i> ≥ <i>b</i>, and <i>a</i> − <i>b</i> + <i>n</i> when <i>a</i> &lt; <i>b</i></p>
+<p>Step forward: <i>i</i> → (<i>i</i> + 1 = <i>n</i> ? 0 : <i>i</i> + 1). Step back: <i>i</i> → (<i>i</i> = 0 ? <i>n</i> − 1 : <i>i</i> − 1).</p>
+</td></tr></table>
+<p></p>
+<h3>Why it is true</h3>
+<p>0 ≤ <i>a</i> + <i>b</i> ≤ 2<i>n</i> − 2 &lt; 2<i>n</i>, so the quotient of (<i>a</i> + <i>b</i>) ÷ <i>n</i> is 0 or 1. If <i>a</i> + <i>b</i> &lt; <i>n</i>, it is 0 and <i>a</i> + <i>b</i> is its own remainder. Otherwise <i>n</i> ≤ <i>a</i> + <i>b</i> &lt; 2<i>n</i>, so <i>a</i> + <i>b</i> = 1 · <i>n</i> + (<i>a</i> + <i>b</i> − <i>n</i>) with 0 ≤ <i>a</i> + <i>b</i> − <i>n</i> &lt; <i>n</i>, and by uniqueness that is the remainder. For subtraction, −<i>n</i> &lt; <i>a</i> − <i>b</i> &lt; <i>n</i>, so the quotient is 0 or −1, and the same argument works.</p>
+<p>For a power-of-two modulus, keeping the low bits achieves this wrap directly.</p>
+
+<h3>Powers of two: wrap with a mask</h3>
+<table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;background:#fff4b8;padding:6px 10px">
+<p><b>Theorem.</b> For <i>k</i> ≥ 0, <i>x</i> mod 2<sup><i>k</i></sup> = <i>x</i> AND (2<sup><i>k</i></sup> − 1): keep the lowest <i>k</i> bits. In two's complement this holds for negative <i>x</i> too.</p>
+</td></tr></table>
+<p></p>
+<p><b>Why.</b> For <i>x</i> ≥ 0, <i>x</i> = Σ <i>b</i><sub><i>j</i></sub>2<sup><i>j</i></sup>. Every bit from position <i>k</i> up has weight 2<sup><i>j</i></sup>, a multiple of 2<sup><i>k</i></sup>; the low <i>k</i> bits are worth at most 2<sup><i>k</i></sup> − 1. So the low bits are the remainder. For 0 ≤ <i>k</i> ≤ <i>w</i> and negative <i>x</i> stored in <i>w</i> bits, the pattern is the number <i>x</i> mod 2<sup><i>w</i></sup> (Part 6), and since 2<sup><i>k</i></sup> divides 2<sup><i>w</i></sup>, ((<i>x</i> mod 2<sup><i>w</i></sup>) mod 2<sup><i>k</i></sup>) = <i>x</i> mod 2<sup><i>k</i></sup>.</p>
+<p>Examples: 77 AND 7 = 0b1001101 AND 0b111 = 0b101 = 5, and 77 = 8 · 9 + 5. −1 AND 7 = 7 = (−1) mod 8 (−1 is all ones). This is why ring buffers often get a power-of-two size: the wrap becomes one AND.</p>
+<h2>Part 4. Wrapping into other ranges</h2>
+<p>Not every circle is numbered 0 … <i>n</i> − 1: clock faces show 1 … 12, months run 1 … 12, and angles are often kept between −180° and 180°. One recipe covers them all: shift the range so it starts at 0, wrap, shift back.</p>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Range</b></td><td style="border:1px solid #999;padding:2px 6px"><b>Formula</b></td><td style="border:1px solid #999;padding:2px 6px"><b>Examples</b></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">0 … <i>n</i> − 1</td><td style="border:1px solid #999;padding:2px 6px"><i>x</i> mod <i>n</i></td><td style="border:1px solid #999;padding:2px 6px">array index, minutes (mod 60), 24-hour clock, letters a = 0 … z = 25, angles in [0°, 360°)</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><i>lo</i> … <i>lo</i> + <i>n</i> − 1</td><td style="border:1px solid #999;padding:2px 6px"><i>lo</i> + (<i>x</i> − <i>lo</i>) mod <i>n</i></td><td style="border:1px solid #999;padding:2px 6px">−3 … 3 (lo = −3, n = 7): 5 wraps to −3 + (8 mod 7) = −2</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">1 … <i>n</i></td><td style="border:1px solid #999;padding:2px 6px">((<i>x</i> − 1) mod <i>n</i>) + 1</td><td style="border:1px solid #999;padding:2px 6px">clock face 1 … 12, months 1 … 12, ISO weekdays 1 = Monday … 7 = Sunday</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">centred: −<i>n</i>/2 &lt; <i>r</i> ≤ <i>n</i>/2</td><td style="border:1px solid #999;padding:2px 6px"><i>r</i> = <i>x</i> mod <i>n</i>; if <i>r</i> &gt; <i>n</i>/2, then <i>r</i> − <i>n</i></td><td style="border:1px solid #999;padding:2px 6px">headings in (−180°, 180°]; signed differences (Part 5); two’s complement instead chooses −<i>n</i>/2 at the tie (Part 6)</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">real numbers, y &gt; 0</td><td style="border:1px solid #999;padding:2px 6px"><i>x</i> mod <i>y</i> = <i>x</i> − <i>y</i>⌊<i>x</i>/<i>y</i>⌋</td><td style="border:1px solid #999;padding:2px 6px">725.5° mod 360° = 5.5°; −30° mod 360° = 330°; 7.25 mod 1 = 0.25 (the fractional part)</td></tr>
+</table>
+<h3>Why it is true</h3>
+<p>Subtracting <i>lo</i> turns the range <i>lo</i> … <i>lo</i> + <i>n</i> − 1 into 0 … <i>n</i> − 1. (<i>x</i> − <i>lo</i>) mod <i>n</i> lands in 0 … <i>n</i> − 1, so <i>lo</i> + (<i>x</i> − <i>lo</i>) mod <i>n</i> lands in the target range, and it differs from <i>x</i> by a multiple of <i>n</i>. A range of <i>n</i> consecutive integers holds exactly one number from each remainder class, so this is the only possible answer. The 1 … <i>n</i> rule is the case <i>lo</i> = 1, and the centred rule is the case <i>lo</i> = −⌈<i>n</i>/2⌉ + 1 written as "subtract <i>n</i> if too big".</p>
+
+<h3>Worked examples</h3>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Clock face</b><br>15:00 on a 1–12 face</td><td style="border:1px solid #999;padding:2px 6px">((15 − 1) mod 12) + 1 = 2 + 1 = 3. And 0:00: ((0 − 1) mod 12) + 1 = 11 + 1 = 12, not 0.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Months</b><br>5 months after October</td><td style="border:1px solid #999;padding:2px 6px">October = 10: ((10 + 5 − 1) mod 12) + 1 = (14 mod 12) + 1 = 3, March.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Months backwards</b><br>3 months before February</td><td style="border:1px solid #999;padding:2px 6px">((2 − 3 − 1) mod 12) + 1 = (−2 mod 12) + 1 = 10 + 1 = 11, November.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Centred heading</b><br>wrap 530° into (−180°, 180°]</td><td style="border:1px solid #999;padding:2px 6px">530 mod 360 = 170, and 170 ≤ 180, so 170°. For 250°: 250 &gt; 180, so 250 − 360 = −110°.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Centred residues mod 7</b></td><td style="border:1px solid #999;padding:2px 6px">−3, −2, −1, 0, 1, 2, 3. 12 mod 7 = 5 &gt; 3.5, so 12 → 5 − 7 = −2. Check: 12 − (−2) = 14 = 2 · 7.</td></tr>
+</table>
+<h2>Part 5. Distance round a circle</h2>
+<table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;background:#fff4b8;padding:6px 10px">
+<p><b>Rules.</b> On a circle of <i>n</i> slots, from slot <i>a</i> to slot <i>b</i>:</p>
+<p style="font-size:13pt">forward distance <i>d</i> = (<i>b</i> − <i>a</i>) mod <i>n</i>, &nbsp; backward distance = (<i>a</i> − <i>b</i>) mod <i>n</i> = <i>n</i> − <i>d</i> (when d ≠ 0, otherwise 0)<br>
+shortest distance = min(<i>d</i>, <i>n</i> − <i>d</i>), &nbsp; signed shortest step = <i>d</i> if <i>d</i> ≤ <i>n</i>/2, else <i>d</i> − <i>n</i></p>
+</td></tr></table>
+<p></p>
+<p><b>Why.</b> Going forward <i>d</i> steps from <i>a</i> lands on <i>a</i> + <i>d</i> ≡ <i>b</i>, and <i>d</i> is the smallest such number in 0 … <i>n</i> − 1. The two arcs between <i>a</i> and <i>b</i> make up the whole circle, so the other way round is <i>n</i> − <i>d</i>. The signed step is <i>d</i> wrapped into the centred range of Part 4: positive means "go forward", negative means "go back".</p>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Clock hand</b><br>11 o'clock to 2 o'clock</td><td style="border:1px solid #999;padding:2px 6px">Forward: (2 − 11) mod 12 = −9 mod 12 = 3 hours. Not |2 − 11| = 9.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Compass</b><br>from 350° to 10°</td><td style="border:1px solid #999;padding:2px 6px"><i>d</i> = (10 − 350) mod 360 = −340 mod 360 = 20 ≤ 180: turn +20° (clockwise). From 10° to 350°: <i>d</i> = 340 &gt; 180, so 340 − 360 = −20°.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Seats round a table</b><br>10 seats, from 8 to 1</td><td style="border:1px solid #999;padding:2px 6px"><i>d</i> = (1 − 8) mod 10 = 3 forward, 7 backward; shortest 3.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Exactly opposite</b><br>12 slots, 0 to 6</td><td style="border:1px solid #999;padding:2px 6px"><i>d</i> = 6 = <i>n</i>/2: both ways are 6. The rule <i>d</i> ≤ <i>n</i>/2 picks +6; choose one convention and keep it.</td></tr>
+</table>
+<h2>Part 6. Fixed-width integers: wrapping is arithmetic mod 2<sup><i>w</i></sup></h2>
+<p>A <i>w</i>-bit register has 2<sup><i>w</i></sup> patterns, so it is a circle with 2<sup><i>w</i></sup> slots. Unsigned and signed types are two ways of numbering the same circle.</p> The theorem assumes the operation keeps only the low <i>w</i> bits. A language can instead check, trap or leave overflow undefined.
+<table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;background:#fff4b8;padding:6px 10px">
+<p><b>Theorem.</b></p>
+<ul>
+<li><b>Unsigned <i>w</i>-bit</b> (values 0 … 2<sup><i>w</i></sup> − 1): wrapping +, − and · return the true result mod 2<sup><i>w</i></sup>.</li>
+<li><b>Signed <i>w</i>-bit, two's complement</b> (values −2<sup><i>w</i>−1</sup> … 2<sup><i>w</i>−1</sup> − 1): the same operations return the one value in that range that is congruent to the true result mod 2<sup><i>w</i></sup>.</li>
+</ul>
+</td></tr></table>
+<p></p>
+<h3>Why it is true</h3>
+<ul>
+<li><b>Addition.</b> Two unsigned <i>w</i>-bit numbers add to at most 2<sup><i>w</i>+1</sup> − 2, which needs <i>w</i> + 1 bits. The register has no room for bit <i>w</i>, which is worth 2<sup><i>w</i></sup>, so dropping it subtracts 2<sup><i>w</i></sup> once: the one-step wrap of Part 3.</li>
+<li><b>Multiplication.</b> The machine keeps the low <i>w</i> bits of the product. Everything above is a multiple of 2<sup><i>w</i></sup> (the mask rule of Part 3), so the result is the product mod 2<sup><i>w</i></sup>.</li>
+<li><b>Signed.</b> Two's complement stores <i>x</i> as the pattern of <i>x</i> mod 2<sup><i>w</i></sup>: −1 in 8 bits is 255 = 0b11111111. So signed and unsigned share one adder and one multiplier, and by Part 2 the pattern of the result is right mod 2<sup><i>w</i></sup>. Only the reading differs: signed reads the pattern in the centred range −2<sup><i>w</i>−1</sup> … 2<sup><i>w</i>−1</sup> − 1 (Part 4).</li>
+</ul>
+
+<h3>Worked examples</h3>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Type</b></td><td style="border:1px solid #999;padding:2px 6px"><b>Operation</b></td><td style="border:1px solid #999;padding:2px 6px"><b>True result</b></td><td style="border:1px solid #999;padding:2px 6px"><b>Wrapped result</b></td></tr>
+<tr><td colspan="4" style="border:1px solid #999;background:#e8edff;padding:3px 6px"><b>u8: 0 … 255, wraps mod 256</b></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">u8</td><td style="border:1px solid #999;padding:2px 6px">250 + 10</td><td style="border:1px solid #999;padding:2px 6px">260</td><td style="border:1px solid #999;padding:2px 6px">260 − 256 = 4</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">u8</td><td style="border:1px solid #999;padding:2px 6px">0 − 1</td><td style="border:1px solid #999;padding:2px 6px">−1</td><td style="border:1px solid #999;padding:2px 6px">−1 + 256 = 255</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">u8</td><td style="border:1px solid #999;padding:2px 6px">16 · 16</td><td style="border:1px solid #999;padding:2px 6px">256</td><td style="border:1px solid #999;padding:2px 6px">0</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">u8</td><td style="border:1px solid #999;padding:2px 6px">200 · 3</td><td style="border:1px solid #999;padding:2px 6px">600</td><td style="border:1px solid #999;padding:2px 6px">600 − 2 · 256 = 88</td></tr>
+<tr><td colspan="4" style="border:1px solid #999;background:#e8edff;padding:3px 6px"><b>i8: −128 … 127, wraps mod 256</b></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">i8</td><td style="border:1px solid #999;padding:2px 6px">127 + 1</td><td style="border:1px solid #999;padding:2px 6px">128</td><td style="border:1px solid #999;padding:2px 6px">128 − 256 = −128</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">i8</td><td style="border:1px solid #999;padding:2px 6px">−128 − 1</td><td style="border:1px solid #999;padding:2px 6px">−129</td><td style="border:1px solid #999;padding:2px 6px">−129 + 256 = 127</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">i8</td><td style="border:1px solid #999;padding:2px 6px">100 + 100</td><td style="border:1px solid #999;padding:2px 6px">200</td><td style="border:1px solid #999;padding:2px 6px">200 − 256 = −56</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">i8</td><td style="border:1px solid #999;padding:2px 6px">−(−128)</td><td style="border:1px solid #999;padding:2px 6px">128</td><td style="border:1px solid #999;padding:2px 6px">−128 (it has no positive partner)</td></tr>
+<tr><td colspan="4" style="border:1px solid #999;background:#e8edff;padding:3px 6px"><b>32-bit</b></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">u32</td><td style="border:1px solid #999;padding:2px 6px">4,294,967,295 + 1</td><td style="border:1px solid #999;padding:2px 6px">2³²</td><td style="border:1px solid #999;padding:2px 6px">0</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">i32</td><td style="border:1px solid #999;padding:2px 6px">2,147,483,647 + 1</td><td style="border:1px solid #999;padding:2px 6px">2³¹</td><td style="border:1px solid #999;padding:2px 6px">−2,147,483,648</td></tr>
+</table>
+
+<h3>What each language does on overflow</h3>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Language</b></td><td style="border:1px solid #999;padding:2px 6px"><b>Behaviour</b></td><td style="border:1px solid #999;padding:2px 6px"><b>Say what you mean</b></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">C, C++</td><td style="border:1px solid #999;padding:2px 6px">After integer promotions, unsigned arithmetic wraps mod 2<sup>w</sup> (guaranteed). Signed overflow is undefined behaviour: the compiler may assume it never happens, for example treat x + 1 &gt; x as always true.</td><td style="border:1px solid #999;padding:2px 6px">Do wrapping maths in unsigned types; check before you add (see below).</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Rust</td><td style="border:1px solid #999;padding:2px 6px">For ordinary runtime addition, subtraction and multiplication, Cargo enables overflow checks by default in dev and disables them in release. With checks on, overflow panics. With checks off, these operations wrap.</td><td style="border:1px solid #999;padding:2px 6px">wrapping_add, checked_add (None on overflow), saturating_add (sticks at MAX or MIN), overflowing_add ((result, flag)), std::num::Wrapping&lt;T&gt;.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Java</td><td style="border:1px solid #999;padding:2px 6px">int and long wrap silently.</td><td style="border:1px solid #999;padding:2px 6px">Math.addExact, Math.multiplyExact throw ArithmeticException; Math.floorMod with a positive divisor for a non-negative remainder.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Go</td><td style="border:1px solid #999;padding:2px 6px">Signed and unsigned both wrap silently.</td><td style="border:1px solid #999;padding:2px 6px">Check by hand or use math/bits (bits.Add64 returns a carry).</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Swift</td><td style="border:1px solid #999;padding:2px 6px">Overflow stops the program (a trap).</td><td style="border:1px solid #999;padding:2px 6px">&amp;+, &amp;−, &amp;* wrap on purpose.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Python</td><td style="border:1px solid #999;padding:2px 6px">int never overflows: it grows as needed.</td><td style="border:1px solid #999;padding:2px 6px">Wrap by hand: (a + b) % 2**32 or (a + b) &amp; 0xFFFFFFFF. Fixed-width NumPy integer operations can overflow.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">JavaScript</td><td style="border:1px solid #999;padding:2px 6px">Numbers are 64-bit floats; bitwise operators work on 32-bit integers.</td><td style="border:1px solid #999;padding:2px 6px">x | 0 wraps to signed 32-bit, x &gt;&gt;&gt; 0 to unsigned 32-bit, Math.imul multiplies mod 2³².</td></tr>
+</table>
+
+<h3>Detecting overflow</h3>
+<ul>
+<li><b>Unsigned:</b> let <i>s</i> = (<i>a</i> + <i>b</i>) mod 2<sup><i>w</i></sup>. Overflow happened exactly when <i>s</i> &lt; <i>a</i>. Proof: without overflow <i>s</i> = <i>a</i> + <i>b</i> ≥ <i>a</i>; with overflow <i>s</i> = <i>a</i> + <i>b</i> − 2<sup><i>w</i></sup> &lt; <i>a</i>, because <i>b</i> &lt; 2<sup><i>w</i></sup>.</li>
+<li><b>Signed:</b> interpret the wrapped result as signed. Overflow happened exactly when <i>a</i> and <i>b</i> have the same sign and <i>s</i> has the other sign. Adding numbers of opposite signs can never overflow.</li>
+</ul>
+
+<h3>Comparing counters that wrap</h3>
+<p>Sequence numbers, timers and tick counters keep counting and wrap. With <i>w</i>-bit counters, "<i>a</i> is later than <i>b</i>" cannot be tested with <i>a</i> &gt; <i>b</i>: on an 8-bit counter, 3 can be nine ticks after 250. Instead:</p>
+<table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;background:#fff4b8;padding:6px 10px">
+<p><b>Rule (serial number arithmetic).</b> <i>a</i> is later than <i>b</i> when (<i>a</i> − <i>b</i>) mod 2<sup><i>w</i></sup> lies in 1 … 2<sup><i>w</i>−1</sup> − 1, that is, when the difference <i>a</i> − <i>b</i>, read as a signed <i>w</i>-bit number, is positive. The rule is right as long as the true gap is less than 2<sup><i>w</i>−1</sup>. A separation of exactly half the circle has no defined ordering. See <a href="https://www.rfc-editor.org/rfc/rfc1982#section-3.2">RFC 1982 §3.2</a>.</p>
+</td></tr></table>
+<p></p>
+<p>Example, 8 bits: <i>a</i> = 3, <i>b</i> = 250. (3 − 250) mod 256 = 9, so <i>a</i> is 9 ticks later than <i>b</i> (250, 251, …, 255, 0, 1, 2, 3). This is the signed shortest step of Part 5 with <i>n</i> = 2<sup><i>w</i></sup>. TCP sequence numbers, DNS zone serials (RFC 1982) and the Linux kernel's time_after() all use it.</p>
+
+<h3>Wrap-arounds in the real world</h3>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Year 2038</b></td><td style="border:1px solid #999;padding:2px 6px">Unix time counts seconds since 00:00:00 UTC on 1 January 1970. In a signed 32-bit integer the largest value, 2³¹ − 1 = 2,147,483,647, is reached at 03:14:07 UTC on 19 January 2038. If the counter wraps, one second later it reads −2³¹, which means 20:45:52 UTC on 13 December 1901. 2³¹ seconds is about 68 years.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>GPS week number</b></td><td style="border:1px solid #999;padding:2px 6px">The original GPS signal sends the week number in 10 bits, so weeks count mod 1024: about 19.6 years. It rolled over in August 1999 and again in April 2019, and receivers that did not expect it showed dates 1024 weeks in the past.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Boeing 787</b></td><td style="border:1px solid #999;padding:2px 6px">In 2015 the US aviation regulator (FAA) ordered 787 operators to power-cycle the aircraft regularly. A counter in the generator control units, a signed 32-bit count of hundredths of a second, would overflow after 2³¹ / 100 seconds ≈ 248.55 days of continuous power and could shut the generators down.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>YouTube view counter</b></td><td style="border:1px solid #999;padding:2px 6px">In December 2014 the video "Gangnam Style" approached 2³¹ − 1 = 2,147,483,647 views, the limit of YouTube's signed 32-bit counter, and YouTube switched to 64-bit counters.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Odometer</b></td><td style="border:1px solid #999;padding:2px 6px">A six-digit odometer counts mod 10⁶: 999,999 + 1 shows 000,000.</td></tr>
+</table>
+<h2>Part 7. Everyday wrap-arounds</h2>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>24-hour clock</b><br>22:00 plus 5 hours</td><td style="border:1px solid #999;padding:2px 6px">27 mod 24 = 3: 03:00 the next day. The quotient (1) counts the days you crossed.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Minutes</b><br>07:45 plus 50 minutes</td><td style="border:1px solid #999;padding:2px 6px">45 + 50 = 95 = 1 · 60 + 35: carry 1 hour, so 08:35. The carry is the quotient, the minutes are the remainder.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>12-hour face</b><br>9 o'clock plus 100 hours</td><td style="border:1px solid #999;padding:2px 6px">((9 + 100 − 1) mod 12) + 1 = (108 mod 12) + 1 = 0 + 1 = 1 o'clock.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Weekdays</b><br>100 days before Sunday 13 Dec 2026</td><td style="border:1px solid #999;padding:2px 6px">Monday = 0 … Sunday = 6. (6 − 100) mod 7 = −94 mod 7 = 4 (−94 = 7 · (−14) + 4): a Friday, 4 September 2026.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Ring buffer</b><br>8 slots, tail at 6, write 5 items</td><td style="border:1px solid #999;padding:2px 6px">The items go into slots 6, 7, 0, 1, 2. New tail: (6 + 5) mod 8 = 3. With head <i>h</i> and tail <i>t</i>, the buffer holds (<i>t</i> − <i>h</i>) mod 8 items when one slot is reserved. If all eight slots are usable, head = tail can mean full or empty. Keep a count or a full flag to distinguish them.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Caesar cipher</b><br>shift 3</td><td style="border:1px solid #999;padding:2px 6px">Letter number <i>p</i> (a = 0 … z = 25) becomes (<i>p</i> + 3) mod 26. x = 23 → 26 mod 26 = 0 = a, so "xyz" → "abc". Decrypt with (<i>c</i> − 3) mod 26.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Compass</b><br>heading 350°, turn right 40°</td><td style="border:1px solid #999;padding:2px 6px">390 mod 360 = 30°.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Neighbours on a ring</b><br>10 seats, 0 … 9</td><td style="border:1px solid #999;padding:2px 6px">Left of seat 0: (0 − 1) mod 10 = 9. Right of seat 9: (9 + 1) mod 10 = 0. The same rule makes the edges of a game board wrap (a torus).</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Hash table</b><br>linear probing</td><td style="border:1px solid #999;padding:2px 6px">Probe slots <i>h</i>, <i>h</i> + 1, <i>h</i> + 2, … mod <i>m</i>: past the last slot the search wraps round to slot 0.</td></tr>
+</table>
+
+<h3>Tips and tricks</h3>
+<ul>
+<li><b>Wrap as you go.</b> This keeps operands small. An intermediate result can still overflow before reduction. For example, 200 × 3 mod 251 = 98, but wrapping the product to eight bits first gives 88.</li>
+<li><b>Stepping back</b> from 0 ≤ i &lt; n in C, Java or JavaScript: <code>i == 0 ? n - 1 : i - 1</code>. In Rust use <code>if i == 0 { n - 1 } else { i - 1 }</code>.</li>
+<li><b>Ranges that start at 1:</b> subtract 1, wrap, add 1.</li>
+<li><b>Centred ranges:</b> wrap into 0 … <i>n</i> − 1 first, then subtract <i>n</i> if the result is above <i>n</i>/2.</li>
+<li><b>Powers of two:</b> AND with <i>n</i> − 1 instead of % <i>n</i>. Free-running unsigned indices then work: count = tail − head, computed modulo the counter range, provided the true occupancy is smaller than that range.</li>
+<li><b>Shortest way round:</b> compute the forward distance <i>d</i> first, then compare it with <i>n</i> − <i>d</i>.</li>
+<li><b>Overflow check for unsigned addition:</b> the result is smaller than either input.</li>
+<li><b>Comparing wrapped counters.</b> First establish that the actual gap is strictly less than half a turn. Then use the modular difference rule in Part 6.</li>
+<li><b>Rust:</b> wrapping_add when wrapping is the plan (hashes, checksums, random number generators), checked_add when wrapping would be a bug, rem_euclid for negative numbers.</li>
+</ul>
+
+<h3>Common mistakes</h3>
+<ul>
+<li>With signed integers, <code>(i - 1) % n</code> at i = 0 gives −1 for n &gt; 1 in C, Java and Rust, as it also does for JavaScript Numbers. In C, if the subtraction takes place in an unsigned type, it can wrap before the remainder operation. Use the conditional above.</li>
+<li><i>x</i> % 12 on a 1–12 clock face: 12 o'clock comes out as 0.</li>
+<li>The wrong comparison in a one-step wrap: the test is <i>a</i> + <i>b</i> ≥ <i>n</i>, not &gt; <i>n</i>. With <i>a</i> + <i>b</i> = <i>n</i> the answer must be 0.</li>
+<li>Wrapping an exponent mod <i>n</i> (2¹⁰ mod 3 is 1, not 2), or dividing after wrapping.</li>
+<li>Measuring circle distance with |<i>b</i> − <i>a</i>|: 350° and 10° are 20° apart, not 340°.</li>
+<li>Assuming signed overflow wraps in C: it is undefined, and optimisers exploit that.</li>
+<li>Relying on a particular Rust build profile. Use <code>wrapping_add</code> to request wrapping explicitly.</li>
+<li>Mixing signed and unsigned in C: in −1 &lt; 0u the −1 converts to UINT_MAX, so the test is false.</li>
+<li>C's fmod and Python's math.fmod keep the sign of the dividend: fmod(−30, 360) = −30. Python's −30 % 360 = 330.</li>
+<li>Comparing wrapped counters with &lt; or &gt; directly.</li>
+</ul>
+<h3 id="exercises">Exercises: wrap-around</h3>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>W1</b></td><td style="border:1px solid #999;padding:2px 6px">Wrap into 0 … <i>n</i> − 1: (a) 47 mod 12, (b) −5 mod 12, (c) −36 mod 12, (d) 0 mod 7, (e) 1000 mod 1.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">(a) 47 = 12 · 3 + 11, so 11. (b) −5 = 12 · (−1) + 7, so 7. (c) −36 = 12 · (−3) + 0, so 0. (d) 0. (e) 0: mod 1 is a circle with one slot, so everything lands on 0.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>W2</b></td><td style="border:1px solid #999;padding:2px 6px">A 1–12 clock face shows 10. What does it show (a) 5 hours later, (b) 26 hours later, (c) 14 hours earlier, (d) 120 hours later?</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">Use ((10 + <i>k</i> − 1) mod 12) + 1. (a) (14 mod 12) + 1 = 3. (b) (35 mod 12) + 1 = 11 + 1 = 12. (c) (−5 mod 12) + 1 = 7 + 1 = 8. (d) (129 mod 12) + 1 = 9 + 1 = 10: 120 hours is 10 full turns.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>W3</b></td><td style="border:1px solid #999;padding:2px 6px">Today is Sunday 13 December 2026. What weekday is (a) 1 January 2027, 19 days later, (b) 365 days later, (c) 45 days ago?</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">Monday = 0 … Sunday = 6. (a) (6 + 19) mod 7 = 25 mod 7 = 4: Friday. (b) 365 = 7 · 52 + 1, so one day on: Monday. (c) (6 − 45) mod 7 = −39 mod 7 = 3 (−39 = 7 · (−6) + 3): Thursday, 29 October 2026.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>W4</b></td><td style="border:1px solid #999;padding:2px 6px">A ring buffer has 8 slots, 0 … 7. The oldest item is in slot 5 (head) and the next free slot is 2 (tail). (a) How many items does it hold? (b) In which slots? (c) Where is the tail after 2 more writes?</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">(a) (2 − 5) mod 8 = −3 mod 8 = 5 items. (b) Slots 5, 6, 7, 0, 1. (c) (2 + 2) mod 8 = 4.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>W5</b></td><td style="border:1px solid #999;padding:2px 6px">Caesar cipher with shift 3 (a = 0 … z = 25): encrypt "zebra"; decrypt "dwwdfn".</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">z 25 → 28 mod 26 = 2 c; e 4 → 7 h; b 1 → 4 e; r 17 → 20 u; a 0 → 3 d: "cheud". Decrypt with (<i>c</i> − 3) mod 26: d 3 → 0 a; w 22 → 19 t; f 5 → 2 c; n 13 → 10 k: "attack".</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>W6</b></td><td style="border:1px solid #999;padding:2px 6px">u8 (0 … 255), wrapping: (a) 200 + 100, (b) 5 − 10, (c) 20 · 13, (d) 255 + 255.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">(a) 300 − 256 = 44. (b) −5 + 256 = 251. (c) 260 − 256 = 4. (d) 510 − 256 = 254.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>W7</b></td><td style="border:1px solid #999;padding:2px 6px">i8 (−128 … 127), wrapping: (a) 100 + 50, (b) −100 − 100, (c) 64 · 2, (d) 127 · 127.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">(a) 150 − 256 = −106. (b) −200 + 256 = 56. (c) 128 − 256 = −128. (d) 16129 = 63 · 256 + 1, so 16129 mod 256 = 1, and 1 is in range: 1.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>W8</b></td><td style="border:1px solid #999;padding:2px 6px">Wrap into [0°, 360°): 725°, −90°, 360°. Then find the signed shortest turn from 300° to 45°, and from 45° to 300°.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">725 − 2 · 360 = 5°; −90 + 360 = 270°; 360 mod 360 = 0°. From 300° to 45°: <i>d</i> = (45 − 300) mod 360 = −255 mod 360 = 105 ≤ 180, so +105° (clockwise). From 45° to 300°: <i>d</i> = 255 &gt; 180, so 255 − 360 = −105°.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>W9</b></td><td style="border:1px solid #999;padding:2px 6px">8-bit sequence numbers: packet A carries 4, packet B carries 250. Assume the true gap is under 128 steps. Which was sent later, and by how much? Why must real gaps stay below 128?</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">(4 − 250) mod 256 = 10, which is in 1 … 127, so A is 10 later than B. If gaps could reach 128 or more, the same numbers could also mean A is 246 earlier ((250 − 4) mod 256 = 246); the rule always picks the shorter way round, so it is only right while true gaps are below 2⁷ = 128.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>W10</b></td><td style="border:1px solid #999;padding:2px 6px">Wrap into −3 … 3 (seven values): 5, −10, 17.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">lo = −3, <i>n</i> = 7: −3 + ((<i>x</i> + 3) mod 7). 5 → −3 + (8 mod 7) = −2. −10 → −3 + (−7 mod 7) = −3. 17 → −3 + (20 mod 7) = −3 + 6 = 3. Check: 5 − (−2) = 7, −10 − (−3) = −7, 17 − 3 = 14.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>W11</b></td><td style="border:1px solid #999;padding:2px 6px">Prove: if 0 ≤ <i>a</i>, <i>b</i> &lt; <i>n</i>, then (<i>a</i> + <i>b</i>) mod <i>n</i> is <i>a</i> + <i>b</i> when <i>a</i> + <i>b</i> &lt; <i>n</i> and <i>a</i> + <i>b</i> − <i>n</i> otherwise.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">0 ≤ <i>a</i> + <i>b</i> &lt; 2<i>n</i>. If <i>a</i> + <i>b</i> &lt; <i>n</i>, it is already in 0 … <i>n</i> − 1 and is its own remainder. If <i>n</i> ≤ <i>a</i> + <i>b</i> &lt; 2<i>n</i>, then <i>a</i> + <i>b</i> = 1 · <i>n</i> + (<i>a</i> + <i>b</i> − <i>n</i>) with 0 ≤ <i>a</i> + <i>b</i> − <i>n</i> &lt; <i>n</i>; by uniqueness in the division algorithm this is the remainder.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>W12</b></td><td style="border:1px solid #999;padding:2px 6px">Prove: for <i>w</i>-bit unsigned <i>a</i>, <i>b</i>, the wrapped sum <i>s</i> = (<i>a</i> + <i>b</i>) mod 2<sup><i>w</i></sup> overflowed exactly when <i>s</i> &lt; <i>a</i>.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">If <i>a</i> + <i>b</i> &lt; 2<sup><i>w</i></sup>, there is no overflow and <i>s</i> = <i>a</i> + <i>b</i> ≥ <i>a</i>. If <i>a</i> + <i>b</i> ≥ 2<sup><i>w</i></sup>, then by W11 <i>s</i> = <i>a</i> + <i>b</i> − 2<sup><i>w</i></sup>, and <i>b</i> &lt; 2<sup><i>w</i></sup> gives <i>s</i> &lt; <i>a</i>. So <i>s</i> &lt; <i>a</i> happens exactly in the overflow case.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>W13</b></td><td style="border:1px solid #999;padding:2px 6px">Find the error: "2¹⁰ mod 3 = 2<sup>10 mod 3</sup> mod 3 = 2¹ = 2."</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">Reduce the base modulo 3 and the exponent modulo the order of 2, which is 2. Correct: 2 ≡ −1 (mod 3), so 2¹⁰ ≡ (−1)¹⁰ = 1. Check: 1024 = 3 · 341 + 1. The powers of 2 mod 3 repeat with period 2 (2, 1, 2, 1, …), not 3.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>W14</b></td><td style="border:1px solid #999;padding:2px 6px">Tricky: what does i32 return for −(−2,147,483,648), and for the absolute value of −2,147,483,648?</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">The true answer 2³¹ is one more than the largest i32, 2³¹ − 1. Wrapping gives 2³¹ − 2³² = −2³¹, so both return −2,147,483,648 (Rust panics with overflow checks enabled; wrapping_neg and wrapping_abs return −2,147,483,648; checked_abs returns None).</td></tr>
+</table>
+<h2>Part 8. Wrap-around in code</h2><p>These snippets assume positive moduli, lo &lt; hi and valid indices 0 ≤ i &lt; n. In Rust we widen differences to i128 before reducing. In JavaScript use safe integer inputs and sums, or use BigInt for exact larger integers.</p>
+<p><b>Rust</b></p>
+<table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;background:#1E1E1E;color:#D4D4D4;padding:6px 10px 6px 18px;font-family:'JetBrains Mono',Menlo,monospace;font-size:10pt">
+<p style="margin:0;line-height:1.25;white-space:pre-wrap"><span style="color:#56B6C2">fn</span> <span style="color:#61AFEF">wrap</span>(x: <span style="color:#E5C07B">i64</span>, n: <span style="color:#E5C07B">i64</span>) -&gt; <span style="color:#E5C07B">i64</span> { x.<span style="color:#61AFEF">rem_euclid</span>(n) }                          <span style="color:#8B949E">// 0 ..= n-1</span></p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap">fn wrap_range(x: i64, lo: i64, hi: i64) -&gt; i64 {
+    let (x, lo, hi) = (x as i128, lo as i128, hi as i128);
+    (lo + (x - lo).rem_euclid(hi - lo)) as i64
+}</p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap">fn wrap_1_to_n(x: i64, n: i64) -&gt; i64 {
+    let r = x.rem_euclid(n);
+    if r == 0 { n } else { r }
+}</p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap"> </p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap"><span style="color:#56B6C2">fn</span> <span style="color:#61AFEF">signed_step</span>(a: <span style="color:#E5C07B">i64</span>, b: <span style="color:#E5C07B">i64</span>, n: <span style="color:#E5C07B">i64</span>) -&gt; <span style="color:#E5C07B">i64</span> {     <span style="color:#8B949E">// shortest way from a to b</span></p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap">    let d = (b as i128 - a as i128).rem_euclid(n as i128) as i64;</p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap">    <span style="color:#C678DD">if</span> d &gt; n / <span style="color:#56B6C2">2</span> { d - n } <span style="color:#C678DD">else</span> { d }</p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap">}</p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap">fn main() {
+    let (i, n) = (0, 12);</p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap"><span style="color:#C678DD">let</span> next = <span style="color:#C678DD">if</span> i + <span style="color:#56B6C2">1</span> == n { <span style="color:#56B6C2">0</span> } <span style="color:#C678DD">else</span> { i + <span style="color:#56B6C2">1</span> };       <span style="color:#8B949E">// one-step wrap, no division</span></p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap"><span style="color:#C678DD">let</span> prev = <span style="color:#C678DD">if</span> i == <span style="color:#56B6C2">0</span> { n - <span style="color:#56B6C2">1</span> } <span style="color:#C678DD">else</span> { i - <span style="color:#56B6C2">1</span> };</p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap">assert_eq!((next, prev), (1, 11));</p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap"><span style="color:#61AFEF">assert_eq</span>!(<span style="color:#56B6C2">250u8</span>.<span style="color:#61AFEF">wrapping_add</span>(<span style="color:#56B6C2">10</span>), <span style="color:#56B6C2">4</span>);</p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap"><span style="color:#61AFEF">assert_eq</span>!(<span style="color:#56B6C2">250u8</span>.<span style="color:#61AFEF">checked_add</span>(<span style="color:#56B6C2">10</span>), <span style="color:#D19A66">None</span>);             <span style="color:#8B949E">// overflow caught</span></p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap"><span style="color:#61AFEF">assert_eq</span>!(<span style="color:#56B6C2">250u8</span>.<span style="color:#61AFEF">saturating_add</span>(<span style="color:#56B6C2">10</span>), <span style="color:#56B6C2">255</span>);</p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap"><span style="color:#61AFEF">assert_eq</span>!(<span style="color:#56B6C2">250u8</span>.<span style="color:#61AFEF">overflowing_add</span>(<span style="color:#56B6C2">10</span>), (<span style="color:#56B6C2">4</span>, <span style="color:#D19A66">true</span>));</p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap"><span style="color:#61AFEF">assert_eq</span>!(<span style="color:#56B6C2">127i8</span>.<span style="color:#61AFEF">wrapping_add</span>(<span style="color:#56B6C2">1</span>), -<span style="color:#56B6C2">128</span>);</p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap"><span style="color:#61AFEF">assert_eq</span>!(<span style="color:#61AFEF">signed_step</span>(<span style="color:#56B6C2">350</span>, <span style="color:#56B6C2">10</span>, <span style="color:#56B6C2">360</span>), <span style="color:#56B6C2">20</span>);
+}</p>
+</td></tr></table>
+<p></p>
+<p><b>Python</b></p>
+<table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;background:#1E1E1E;color:#D4D4D4;padding:6px 10px 6px 18px;font-family:'JetBrains Mono',Menlo,monospace;font-size:10pt">
+<p style="margin:0;line-height:1.25;white-space:pre-wrap">x % n                                  <span style="color:#8B949E"># 0 .. n-1 for n &gt; 0, negatives included</span></p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap">lo + (x - lo) % (hi - lo)              <span style="color:#8B949E"># any range lo .. hi-1</span></p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap">(x - <span style="color:#56B6C2">1</span>) % n + <span style="color:#56B6C2">1</span>                        <span style="color:#8B949E"># 1 .. n</span></p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap">(a + b) &amp; <span style="color:#56B6C2">0xFFFFFFFF</span>                   <span style="color:#8B949E"># behave like u32</span></p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap">((a + b + <span style="color:#56B6C2">2</span>**<span style="color:#56B6C2">31</span>) % <span style="color:#56B6C2">2</span>**<span style="color:#56B6C2">32</span>) - <span style="color:#56B6C2">2</span>**<span style="color:#56B6C2">31</span>      <span style="color:#8B949E"># behave like i32</span></p>
+</td></tr></table>
+<p></p>
+<p><b>C</b></p>
+<table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;background:#1E1E1E;color:#D4D4D4;padding:6px 10px 6px 18px;font-family:'JetBrains Mono',Menlo,monospace;font-size:10pt">
+<p style="margin:0;line-height:1.25;white-space:pre-wrap"><span style="color:#E5C07B">size_t</span> next = (i + <span style="color:#56B6C2">1</span> == n) ? <span style="color:#56B6C2">0</span> : i + <span style="color:#56B6C2">1</span>;</p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap">size_t prev = (i == 0) ? n - 1 : i - 1;</p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap"><span style="color:#C678DD">unsigned</span> s = a + b;</p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap"><span style="color:#C678DD">if</span> (s &lt; a) { <span style="color:#8B949E">/* the addition wrapped */</span> }</p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap"><span style="color:#E5C07B">uint32_t</span> slot = head &amp; (CAP - <span style="color:#56B6C2">1</span>);      <span style="color:#8B949E">/* CAP a power of two */</span></p>
+</td></tr></table>
+<p></p>
+<p><b>JavaScript</b></p>
+<table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;background:#1E1E1E;color:#D4D4D4;padding:6px 10px 6px 18px;font-family:'JetBrains Mono',Menlo,monospace;font-size:10pt">
+<p style="margin:0;line-height:1.25;white-space:pre-wrap">const r = x % n;
+const slot = r &lt; 0 ? r + n : (r || 0); // also turns -0 into 0</p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap">(a + b) | <span style="color:#56B6C2">0</span>;                            <span style="color:#8B949E">// wrap like a signed 32-bit int</span></p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap">(a + b) &gt;&gt;&gt; <span style="color:#56B6C2">0</span>;                          <span style="color:#8B949E">// wrap like an unsigned 32-bit int</span></p>
+<p style="margin:0;line-height:1.25;white-space:pre-wrap"><span style="color:#E5C07B">Math</span>.<span style="color:#61AFEF">imul</span>(a, b);                        <span style="color:#8B949E">// 32-bit multiply, wrapped</span></p>
+</td></tr></table>
+<p></p>
+<h2>Books, chapters and pages</h2>
+<p>Page numbers vary by edition. Use the chapter and section titles to find the relevant discussion.</p>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Book</b></td><td style="border:1px solid #999;padding:2px 6px"><b>Section and pages</b></td><td style="border:1px solid #999;padding:2px 6px"><b>What it covers</b></td></tr>
+<tr><td colspan="3" style="border:1px solid #999;background:#e8edff;padding:3px 6px"><b>Suggested reading</b></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Graham, Knuth &amp; Patashnik, <i>Concrete Mathematics</i>, 2nd ed.</td><td style="border:1px solid #999;padding:2px 6px">§3.4 'mod': The Binary Operation, p. 81; <i>x</i> mod <i>y</i> = <i>x</i> − <i>y</i>⌊<i>x</i>/<i>y</i>⌋ for real numbers (3.21), the circle picture and <i>x</i> mod 0 = <i>x</i> (3.22), p. 82</td><td style="border:1px solid #999;padding:2px 6px">mod for all real numbers; wrapping as walking round a circle</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Bryant &amp; O'Hallaron, <i>Computer Systems: A Programmer's Perspective</i>, 3rd ed.</td><td style="border:1px solid #999;padding:2px 6px">§2.2.5 Signed versus Unsigned in C, p. 74; §2.3.1 Unsigned Addition, p. 84, overflow-detection principle; §2.3.2 Two's-Complement Addition, p. 90; §2.3.4 Unsigned Multiplication, p. 96</td><td style="border:1px solid #999;padding:2px 6px">the standard treatment of machine arithmetic as arithmetic mod 2<sup><i>w</i></sup> (Part 6)</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Blandy, Orendorff &amp; Tindall, <i>Programming Rust</i>, 2nd ed.</td><td style="border:1px solid #999;padding:2px 6px">Ch. 3 Fundamental Types: Checked, Wrapping, Saturating, and Overflowing Arithmetic, p. 56</td><td style="border:1px solid #999;padding:2px 6px">every Rust overflow method, with examples</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Klabnik &amp; Nichols, <i>The Rust Programming Language</i> (Rust 2018, No Starch)</td><td style="border:1px solid #999;padding:2px 6px">Ch. 3.2 Data Types: Integer Overflow, p. 38</td><td style="border:1px solid #999;padding:2px 6px">debug panics, release wraps</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Cormen, Leiserson, Rivest &amp; Stein, <i>Introduction to Algorithms</i>, 3rd ed.</td><td style="border:1px solid #999;padding:2px 6px">§10.1 Stacks and queues, p. 232; the queue that wraps round, p. 234; §11.4 Open addressing, linear probing wraps round, p. 272</td><td style="border:1px solid #999;padding:2px 6px">ring buffers and hash tables</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Rosen, <i>Elementary Number Theory and Its Applications</i>, 6th ed.</td><td style="border:1px solid #999;padding:2px 6px">§4.1 Introduction to Congruences, p. 145; §5.2 The Perpetual Calendar, p. 197; §5.3 Round-Robin Tournaments, p. 202; §5.4 Hashing Functions, p. 204; §8.1 Character Ciphers, the Caesar cipher, p. 292</td><td style="border:1px solid #999;padding:2px 6px">day of the week, schedules, hashing and ciphers by congruence</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Rosen, <i>Discrete Mathematics and Its Applications</i>, 8th ed.</td><td style="border:1px solid #999;padding:2px 6px">§4.1 Divisibility and Modular Arithmetic, p. 251; §4.5 Applications of Congruences, p. 303; §4.6 Cryptography, p. 310, Caesar cipher example p. 311</td><td style="border:1px solid #999;padding:2px 6px">hashing, pseudorandom numbers, check digits, shift ciphers</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Hoffstein, Pipher &amp; Silverman, <i>An Introduction to Mathematical Cryptography</i>, 2nd ed.</td><td style="border:1px solid #999;padding:2px 6px">§1.1 Simple Substitution Ciphers, Caesar's shift that wraps round the alphabet; §1.3 Modular Arithmetic, "clock arithmetic"</td><td style="border:1px solid #999;padding:2px 6px">the shift cipher and clock arithmetic</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Lehman, Leighton &amp; Meyer, <i>Mathematics for Computer Science</i> (2012 edition)</td><td style="border:1px solid #999;padding:2px 6px">§8.6 Modular Arithmetic, p. 223; §8.7 Remainder Arithmetic, p. 225</td><td style="border:1px solid #999;padding:2px 6px">wrapping after every step (Part 2)</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Vince, <i>Foundation Mathematics for Computer Science</i>, 3rd ed.</td><td style="border:1px solid #999;padding:2px 6px">Ch. 8 Modular Arithmetic, the 12-hour clock, p. 123; §8.5 Negative Numbers, p. 125; §8.7 Applications of Modular Arithmetic, p. 133</td><td style="border:1px solid #999;padding:2px 6px">a gentle visual introduction</td></tr>
+<tr><td colspan="3" style="border:1px solid #999;background:#e8edff;padding:3px 6px"><b>Other standard texts (sections only; check your edition)</b></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Knuth, <i>The Art of Computer Programming</i>, Vol. 1, 3rd ed.</td><td style="border:1px solid #999;padding:2px 6px">§2.2.2 Sequential Allocation</td><td style="border:1px solid #999;padding:2px 6px">queues stored in a circle of memory</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Warren, <i>Hacker's Delight</i>, 2nd ed.</td><td style="border:1px solid #999;padding:2px 6px">Ch. 2 Basics: Overflow Detection</td><td style="border:1px solid #999;padding:2px 6px">bit tricks for detecting signed and unsigned overflow</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Silverman, <i>A Friendly Introduction to Number Theory</i>, 4th ed.</td><td style="border:1px solid #999;padding:2px 6px">Ch. 8 Congruences</td><td style="border:1px solid #999;padding:2px 6px">clock arithmetic and congruence</td></tr>
+</table>
+<h2>Videos and free notes</h2>
+<h3>Videos and courses</h3>
+<ul>
+<li><a href="https://www.khanacademy.org/computing/computer-science/cryptography/modarithmetic/a/what-is-modular-arithmetic">Khan Academy: What is modular arithmetic?</a>: the clock picture, with practice.</li>
+<li><a href="https://www.khanacademy.org/computing/computer-science/cryptography/crypt/v/caesar-cipher">Khan Academy: Caesar cipher</a>: the shift cipher, a wrap round the alphabet.</li>
+<li><a href="https://www.youtube.com/results?search_query=Ben+Eater+twos+complement+negative+numbers+in+binary">Ben Eater: Twos complement: Negative numbers in binary</a> (YouTube search link): why the signed circle works, built up from bits.</li>
+<li><a href="https://www.youtube.com/results?search_query=CMU+15-213+Bits+Bytes+and+Integers+lecture">CMU 15-213: Bits, Bytes, and Integers</a> (YouTube search link): the lectures that go with Bryant &amp; O'Hallaron, Chapter 2.</li>
+<li><a href="https://www.youtube.com/results?search_query=Computerphile+year+2038+problem">Computerphile on the Year 2038 problem</a> (YouTube search link).</li>
+</ul>
+<h3>Notes, wikis and docs</h3>
+<ul>
+<li>Wikipedia: <a href="https://en.wikipedia.org/wiki/Modular_arithmetic">Modular arithmetic</a>, <a href="https://en.wikipedia.org/wiki/Integer_overflow">Integer overflow</a>, <a href="https://en.wikipedia.org/wiki/Circular_buffer">Circular buffer</a>, <a href="https://en.wikipedia.org/wiki/Serial_number_arithmetic">Serial number arithmetic</a>, <a href="https://en.wikipedia.org/wiki/Caesar_cipher">Caesar cipher</a>, <a href="https://en.wikipedia.org/wiki/Year_2038_problem">Year 2038 problem</a>, <a href="https://en.wikipedia.org/wiki/GPS_week_number_rollover">GPS week number rollover</a>.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc1982">RFC 1982: Serial Number Arithmetic</a>: the rule for comparing counters that wrap.</li>
+<li><a href="https://brilliant.org/wiki/modular-arithmetic/">Brilliant: Modular Arithmetic</a>: short page with problems.</li>
+<li><a href="https://doc.rust-lang.org/book/ch03-02-data-types.html#integer-overflow">The Rust Book: Integer Overflow</a>, <a href="https://doc.rust-lang.org/std/primitive.u8.html#method.wrapping_add">u8::wrapping_add</a>, <a href="https://doc.rust-lang.org/std/num/struct.Wrapping.html">std::num::Wrapping</a> and <a href="https://doc.rust-lang.org/std/primitive.i64.html#method.rem_euclid">i64::rem_euclid</a>.</li>
+<li><a href="https://docs.python.org/3/reference/expressions.html#binary-arithmetic-operations">Python docs: the // and % operators</a>.</li>
+</ul>
+<p>Previous in the series: Division algorithm and congruence mod n. Next topics: residue systems, gcd and the Euclidean algorithm, and the ring ℤ/<i>n</i>ℤ.</p>
+</body></html>
