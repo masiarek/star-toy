@@ -52,6 +52,10 @@ Both prefer C, who wins 2–0.
 
 ### A five-minute warm-up
 
+The [modular explorer](https://masiarek.github.io/star-toy/explorer.html#powers) shows the exponent within a turn and the corresponding power modulo a prime.
+It computes the order from the first positive step that returns to 1.
+Adding a full turn changes the exponent and preserves the encoded value.
+
 | Question | Work it out | Where it appears later |
 | --- | --- | --- |
 | What does *mod* mean? | 28 = 1×23 + 5. Keep the remainder, 5. | Every large number is reduced to a small one. |

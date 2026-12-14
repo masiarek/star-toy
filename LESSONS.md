@@ -110,6 +110,9 @@ The exercise scripts the decisions in advance, so it cannot demonstrate that a r
 
 ### L-10 · Why can 11 look like zero?
 
+[Open the power dial](https://masiarek.github.io/star-toy/explorer.html#powers), press **Start at 1**, then **+q**.
+Compare **STAR: 203 × 5** with **STAR: 204 × 5** to see what happens in the larger group.
+
 Start with 1. Multiply by 4 repeatedly, keeping the remainder after division by 23.
 
 | Total | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
