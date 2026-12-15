@@ -302,6 +302,8 @@ function guide(){
     <section><h2>Try three quick questions</h2><p>Answer in your head, then open each question to check. The links go to free illustrated practice on Math Is Fun.</p>
     ${[0,1,2].map(refresher).join('')}</section>
     <section><h2>When you want to know why</h2>${[3,4,5].map(refresher).join('')}
+    <p><a href="division.html">Division and congruence</a> · <a href="stepping-stones.html">Cryptography basics</a></p>
+    <p><a href="capacity-limits.html#calculator">Ballot capacity calculator</a> · <a href="star-tutorial.html#try">Interactive STAR tutorial</a></p>
     <p><a href="#6">How do I undo a mask?</a> Try the inverse slider.</p>
     <p><a href="#7">How do I find the original exponent?</a> Step through the lookup.</p>
     <p><a href="wrap-around.html#exercises">14 worked exercises</a> · <a href="explorer.html#powers">Interactive clock</a></p></section>

@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encrypted STAR Vote Counting</title>
+<style>
+/* VOICE everyday learning: a calm, exact technical book chapter
+   IDEA an election officials' handbook: STAR ballot papers, sealed tins, a public notice board
+   PICTURE four drawn stations: ballots, locked tins, one merged tin, trustees' keys opening the totals
+   COLOUR white paper, ink #17141f, election-ink violet field #3b1766, star gold #f2a900, warning red
+   TYPE Public Sans 800 display (civic lettering) + Source Serif 4 text + JetBrains Mono for locked numbers
+   LAYOUT violet band with the title over the four-station strip; then a 720px reading column with 1040px figures and the lab */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121018);--ink:light-dark(#17141f,#ece8f4);--mute:light-dark(#5b5469,#aaa3ba);--vio:light-dark(#4a1d7d,#c3a8f5);--onvio:light-dark(#ffffff,#17141f);--field:light-dark(#3b1766,#23103f);--paper:light-dark(#ffffff,#1b1626);--tint:light-dark(#f3eefa,#1f1830);--rule:light-dark(#ddd5ea,#3a3150);--gold:#f2a900;--red:light-dark(#c4122f,#ff7a8a);--sans:"Public Sans",system-ui,sans-serif;--serif:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 var(--serif);overflow-x:clip}
+a{color:var(--vio);text-underline-offset:2px}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.hero{background:var(--field);color:#fff}
+.hero .in{max-width:1240px;margin:0 auto}
+.hero h1{font:800 clamp(34px,5.2vw,54px)/1.05 var(--sans);letter-spacing:-.02em;margin:0 0 16px;max-width:15em;text-wrap:balance}
+.lede{font-size:clamp(17px,1.7vw,20px);max-width:38em;margin:0 0 10px;color:#ece4f9}
+.meta{font:500 15px/1.4 var(--sans);color:#cfc2e8;margin:0 0 30px}
+.stations{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;list-style:none;margin:0;padding:0}
+.st{background:var(--paper);color:var(--ink);border-radius:10px;padding:14px 16px 16px;position:relative}
+.st svg{display:block;width:100%;height:auto;max-height:160px}
+.st h3{font:700 17px/1.25 var(--sans);margin:10px 0 4px}
+.st p{font:15px/1.45 var(--sans);margin:0;color:var(--mute)}
+.st:not(:last-child)::after{content:"";position:absolute;right:-19px;top:84px;border:8px solid transparent;border-left:12px solid #d9c8f5;border-right:0}
+.pp{fill:var(--paper);stroke:var(--ink);stroke-width:1.5}
+.pp2{fill:var(--tint);stroke:var(--rule)}
+.sl text,.st svg text{font:700 13px var(--sans);fill:var(--ink)}
+.st svg text.t12{font:600 12px var(--sans);fill:var(--mute)}
+.sf{fill:var(--gold)}
+.se{fill:none;stroke:var(--mute);stroke-width:1.6;opacity:.55}
+.tb{fill:var(--vio)}
+.tl{fill:color-mix(in srgb,var(--vio) 72%,#000)}
+.lku{fill:var(--gold);color:var(--gold)}
+.ky{color:var(--gold)}
+.wire{fill:none;stroke:var(--mute);stroke-width:1.6;opacity:.7}
+.bf{fill:var(--gold)}
+.bq{fill:var(--mute);opacity:.45}
+nav.toc{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+nav.toc .scroll{display:flex;gap:2px;max-width:1240px;margin:0 auto;padding:6px max(5vw,16px);white-space:nowrap}
+nav.toc a{flex:none;font:600 14px/1 var(--sans);color:var(--ink);text-decoration:none;padding:12px 10px;border-radius:6px}
+nav.toc a:hover{background:var(--tint)}
+@media(min-width:900px){nav.toc{position:sticky;top:0}}
+pre,.scroll,.tw{overflow-x:auto}
+code{overflow-wrap:anywhere;font-family:var(--mono);font-size:.88em}
+section{padding:clamp(34px,4.5vw,60px) max(5vw,16px) 0}
+section>*{max-width:720px;margin-left:auto;margin-right:auto}
+section>.wide{max-width:1040px}
+h2{font:700 clamp(25px,3vw,32px)/1.12 var(--sans);letter-spacing:-.015em;margin-top:0;margin-bottom:18px;text-wrap:balance}
+h3{font:700 19px/1.3 var(--sans);margin-top:30px;margin-bottom:8px}
+section p{margin-top:0;margin-bottom:16px}
+ul,ol{padding-left:1.3em;margin-top:0;margin-bottom:18px}
+li{margin-bottom:7px}
+.note{background:var(--tint);border-radius:12px;padding:20px 22px 6px;margin-bottom:22px}
+.note h3{margin-top:0}
+.eq{font:18px/1.5 var(--serif);text-align:center;padding:6px 0 14px;overflow-x:auto;white-space:nowrap}
+.small{font:14px/1.5 var(--sans);color:var(--mute)}
+table{border-collapse:collapse;width:100%;font:15px/1.4 var(--sans)}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+thead th{font-weight:700;border-bottom:2px solid var(--ink)}
+tbody th{font-weight:600}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.sum th,tr.sum td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0}
+tr.hot th,tr.hot td{background:color-mix(in srgb,var(--gold) 16%,transparent);font-weight:700}
+tr.gap td{color:var(--mute);text-align:center;padding:2px}
+caption{caption-side:bottom;text-align:left;font:14px/1.45 var(--sans);color:var(--mute);padding-top:9px}
+.tw{margin-bottom:22px}
+.narrow{max-width:460px}
+.lockrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;justify-content:center;font-family:var(--sans)}
+.lb{border-radius:10px;background:var(--vio);color:var(--onvio);padding:10px 14px;text-align:center;min-width:104px}
+.lb small{display:block;font:600 13px var(--sans);opacity:.85}
+.lb code{font:600 15px var(--mono);font-size:15px}
+.lb.open{background:var(--paper);color:var(--ink);border:2px solid var(--gold);font:800 30px/1.1 var(--sans);min-width:70px}
+.op{font:700 16px var(--sans);color:var(--mute)}
+figure{margin:0 auto 24px}
+figcaption{font:14px/1.5 var(--sans);color:var(--mute);margin-top:12px;text-align:center}
+.fig{position:relative;min-height:270px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.ml{font:600 13px var(--sans);fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.mcast{fill:var(--vio)}
+.mlock{fill:var(--tint);stroke:var(--rule)}
+.mopen{fill:var(--paper);stroke:var(--ink);stroke-width:1.3}
+.mline{fill:none;stroke:var(--mute);stroke-width:1.5;opacity:.55}
+.mt{font:600 13px var(--sans);fill:var(--onvio)}
+.mm{font:600 12px var(--mono);fill:var(--ink)}
+.mlk{fill:var(--gold);color:var(--gold)}
+.codebar{display:flex;justify-content:space-between;align-items:center;font:600 14px var(--sans);color:var(--mute);margin-bottom:6px}
+pre{background:var(--tint);border-radius:10px;padding:16px 18px;font:13.5px/1.6 var(--mono);margin:0 0 18px}
+pre code{font-size:inherit;overflow-wrap:normal}
+.btn{font:600 15px var(--sans);min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.btn:hover{background:var(--tint)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+details{border:1px solid var(--rule);border-radius:10px;padding:2px 16px;margin-bottom:26px}
+summary{font:600 15px/44px var(--sans);cursor:pointer;color:var(--vio)}
+details p:last-child{margin-bottom:12px}
+.q{font-weight:600}
+.lab{border:1px solid var(--rule);border-radius:14px;padding:clamp(16px,2.6vw,30px);background:var(--paper);margin-bottom:12px}
+.lab h3{font:700 17px/1.3 var(--sans);margin:0 0 10px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,40px)}
+.blk{margin-top:28px}
+@media(max-width:780px){.g2{grid-template-columns:minmax(0,1fr)}}
+.ballots{width:auto}
+.ballots th,.ballots td{border-bottom:0;padding:4px 8px 4px 0}
+.ballots thead th{text-align:center;border-bottom:0}
+.ballots tbody th{white-space:nowrap;padding-right:12px}
+select{font:600 16px var(--sans);height:44px;width:62px;padding:0 8px;border:1.5px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:16px;font:15px/1.4 var(--sans)}
+.chk{display:flex;gap:10px;align-items:flex-start;cursor:pointer;max-width:30em}
+.chk input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--red);flex:none}
+.res{font:800 clamp(22px,2.6vw,28px)/1.15 var(--sans);letter-spacing:-.01em;margin:0 0 6px}
+.sub{font:15px/1.5 var(--sans);color:var(--mute);margin:0 0 12px}
+.bars .r{display:grid;grid-template-columns:1.4em minmax(0,1fr) 2.2em;gap:10px;align-items:center;margin:7px 0;font:700 15px var(--sans)}
+.bar{height:24px;background:var(--tint);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--vio);border-radius:5px;transition:width .35s ease}
+.r.fin .bar i{background:var(--gold)}
+.pg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media(max-width:900px){.pg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:460px){.pg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pc{border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font:14px/1.4 var(--sans)}
+.pc b{display:block;font-size:15px}
+.pc.op{border:2px solid var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent)}
+.pc small{display:block;color:var(--mute);font-size:13px}
+.lk{width:15px;height:15px;vertical-align:-2px;fill:var(--gold);color:var(--gold)}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden;margin-bottom:10px}
+.seg button{font:600 15px var(--sans);min-height:44px;padding:0 14px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+.chip{background:var(--tint);border-radius:6px;padding:6px 9px;font:13px/1.5 var(--mono);white-space:nowrap}
+.chip b{display:block;font:700 13px var(--sans)}
+.chip.bad{box-shadow:inset 0 0 0 2px var(--red)}
+.warn{color:var(--red);font:600 15px/1.5 var(--sans)}
+.ok{color:var(--vio);font:600 15px/1.5 var(--sans)}
+.reading li{margin-bottom:9px}
+footer{padding:40px max(5vw,16px) 56px}
+footer p{max-width:720px;margin:0 auto}
+@media(max-width:900px){.stations{grid-template-columns:repeat(2,minmax(0,1fr))}.st::after{display:none}}
+@media(max-width:560px){.stations{grid-template-columns:minmax(0,1fr)}.st svg{max-width:300px;margin:0 auto}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack th[scope=row]{border:0;padding:0 0 4px;font-size:15px}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<meta name="description" content="Change ballots and see which totals the trustees open.">
+</head>
+<body>
+<div style="padding:12px 5%;background:#321851;font:600 16px/1.6 system-ui"><a style="color:white" href="index.html">← STAR Toy</a> &nbsp; <a style="color:#ffdf8a" href="index.html#guides">Reading list</a> &nbsp; <a style="color:white" href="learn.html#9">Next lesson →</a></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<defs>
+<symbol id="star" viewBox="0 0 24 24"><polygon points="12,2 14.9,8.6 22,9.3 16.6,14 18.2,21 12,17.3 5.8,21 7.4,14 2,9.3 9.1,8.6"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="4.5" y="10.5" width="15" height="11" rx="2"/></symbol>
+<symbol id="key" viewBox="0 0 48 16"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"/><path d="M13.5 8H45M37 8v5M42 8v4"/></g></symbol>
+</defs>
+</svg>
+
+<header class="hero band">
+<div class="in">
+<h1>Counting STAR votes without opening a single ballot</h1>
+<p class="lede">Encrypted elections can add up votes that nobody can read. This tutorial shows how that works, why STAR voting's automatic runoff makes it harder, and the two ways cryptographers get around it.</p>
+<p class="meta">About a 25-minute read, with a working demo. No cryptography background needed.</p>
+<ol class="stations">
+<li class="st">
+<svg viewBox="0 0 220 140" role="img" aria-label="Three STAR ballots. The front one gives A 5 stars, B 4, C none and D 1.">
+<rect x="8" y="4" width="132" height="112" rx="6" class="pp2"/>
+<rect x="38" y="13" width="132" height="112" rx="6" class="pp2"/>
+<rect x="68" y="22" width="144" height="114" rx="6" class="pp"/>
+<text x="80" y="50">A</text><text x="80" y="74">B</text><text x="80" y="98">C</text><text x="80" y="122">D</text>
+<use href="#star" x="98" y="37" width="17" height="17" class="sf"/><use href="#star" x="120" y="37" width="17" height="17" class="sf"/><use href="#star" x="142" y="37" width="17" height="17" class="sf"/><use href="#star" x="164" y="37" width="17" height="17" class="sf"/><use href="#star" x="186" y="37" width="17" height="17" class="sf"/>
+<use href="#star" x="98" y="61" width="17" height="17" class="sf"/><use href="#star" x="120" y="61" width="17" height="17" class="sf"/><use href="#star" x="142" y="61" width="17" height="17" class="sf"/><use href="#star" x="164" y="61" width="17" height="17" class="sf"/><use href="#star" x="186" y="61" width="17" height="17" class="se"/>
+<use href="#star" x="98" y="85" width="17" height="17" class="se"/><use href="#star" x="120" y="85" width="17" height="17" class="se"/><use href="#star" x="142" y="85" width="17" height="17" class="se"/><use href="#star" x="164" y="85" width="17" height="17" class="se"/><use href="#star" x="186" y="85" width="17" height="17" class="se"/>
+<use href="#star" x="98" y="109" width="17" height="17" class="sf"/><use href="#star" x="120" y="109" width="17" height="17" class="se"/><use href="#star" x="142" y="109" width="17" height="17" class="se"/><use href="#star" x="164" y="109" width="17" height="17" class="se"/><use href="#star" x="186" y="109" width="17" height="17" class="se"/>
+</svg>
+<h3>Voters score</h3>
+<p>Each voter gives every candidate 0 to 5 stars.</p>
+</li>
+<li class="st">
+<svg viewBox="0 0 220 140" role="img" aria-label="Three locked boxes, one for each voter's ballot">
+<rect x="7" y="30" width="66" height="12" rx="3" class="tl"/><rect x="10" y="40" width="60" height="72" rx="4" class="tb"/><use href="#lock" x="26" y="62" width="28" height="28" class="lku"/><text x="40" y="133" text-anchor="middle" class="t12">Voter 1</text>
+<rect x="77" y="30" width="66" height="12" rx="3" class="tl"/><rect x="80" y="40" width="60" height="72" rx="4" class="tb"/><use href="#lock" x="96" y="62" width="28" height="28" class="lku"/><text x="110" y="133" text-anchor="middle" class="t12">Voter 2</text>
+<rect x="147" y="30" width="66" height="12" rx="3" class="tl"/><rect x="150" y="40" width="60" height="72" rx="4" class="tb"/><use href="#lock" x="166" y="62" width="28" height="28" class="lku"/><text x="180" y="133" text-anchor="middle" class="t12">Voter 3</text>
+</svg>
+<h3>Devices lock</h3>
+<p>The voter's own device encrypts every number and attaches proofs that the ballot is valid.</p>
+</li>
+<li class="st">
+<svg viewBox="0 0 220 140" role="img" aria-label="Three small locked boxes merge into one large locked box">
+<path d="M48 26C84 26 84 72 116 72" class="wire"/><path d="M48 70C84 70 84 88 116 88" class="wire"/><path d="M48 114C84 114 84 104 116 104" class="wire"/>
+<rect x="8" y="12" width="40" height="28" rx="4" class="tb"/><use href="#lock" x="21" y="19" width="14" height="14" class="lku"/>
+<rect x="8" y="56" width="40" height="28" rx="4" class="tb"/><use href="#lock" x="21" y="63" width="14" height="14" class="lku"/>
+<rect x="8" y="100" width="40" height="28" rx="4" class="tb"/><use href="#lock" x="21" y="107" width="14" height="14" class="lku"/>
+<rect x="112" y="38" width="102" height="14" rx="3" class="tl"/><rect x="116" y="50" width="94" height="74" rx="5" class="tb"/><use href="#lock" x="146" y="70" width="34" height="34" class="lku"/>
+</svg>
+<h3>The server combines</h3>
+<p>Locked ballots are merged into locked totals. The server can add them up but can't look inside.</p>
+</li>
+<li class="st">
+<svg viewBox="0 0 220 140" role="img" aria-label="Three trustees' keys open a card of totals: A 10, B 13, C 6, D 1, with A and B as finalists">
+<use href="#key" x="4" y="28" width="78" height="26" class="ky"/><use href="#key" x="4" y="60" width="78" height="26" class="ky"/><use href="#key" x="4" y="92" width="78" height="26" class="ky"/>
+<rect x="96" y="10" width="116" height="120" rx="6" class="pp"/>
+<text x="106" y="37">A</text><rect x="122" y="26" width="46" height="13" rx="2" class="bf"/><text x="173" y="37" class="t12">10</text>
+<text x="106" y="63">B</text><rect x="122" y="52" width="60" height="13" rx="2" class="bf"/><text x="187" y="63" class="t12">13</text>
+<text x="106" y="89">C</text><rect x="122" y="78" width="28" height="13" rx="2" class="bq"/><text x="155" y="89" class="t12">6</text>
+<text x="106" y="115">D</text><rect x="122" y="104" width="5" height="13" rx="2" class="bq"/><text x="132" y="115" class="t12">1</text>
+</svg>
+<h3>Trustees open totals</h3>
+<p>Trustees, each holding part of the key, open only the totals: B 13 and A 10 reach the runoff, which A wins 2–1.</p>
+</li>
+</ol>
+</div>
+</header>
+
+<nav class="toc" aria-label="Sections">
+<div class="scroll">
+<a href="#problem">The problem</a><a href="#star">STAR</a><a href="#boxes">Locked boxes</a><a href="#round1">Round 1</a><a href="#runoff">The runoff</a><a href="#pairs">Every pair</a><a href="#proofs">Proofs</a><a href="#trust">Trustees</a><a href="#try">Try it</a><a href="#mixnets">Mixnets</a><a href="#compare">Compared</a><a href="#rust">In Rust</a><a href="#exercises">Exercises</a><a href="#remember">Takeaways</a>
+</div>
+</nav>
+
+<main>
+<section id="problem">
+<h2>An election has to be secret and checkable at the same time</h2>
+<p>Every election makes two promises that pull against each other. Your ballot stays secret, even from the people running the election. And the result can be checked, without having to trust those same people.</p>
+<p>Paper elections keep both promises with physical things. A ballot goes into a box without your name on it, and observers from every side watch the box and then the count. Online there is no box to watch. The server receives every ballot, so a simple voting website has to choose: either the server can read the ballots, or nobody can check what it did with them.</p>
+<p>Cryptography offers a third way. Each ballot is encrypted on the voter's own device, so nobody can read it, and the counting is done on the encrypted ballots. Only the totals are ever decrypted, and every step comes with a public proof that it was done honestly. Helios, Belenios and Microsoft's ElectionGuard all work this way.</p>
+<p>For simple voting methods, counting encrypted ballots is just addition. STAR voting is more interesting. Its first round is addition too, but its second round needs a comparison, and comparing is exactly what this kind of encryption can't do. Working out how to get around that covers most of what there is to know about encrypted voting, so that's the path this tutorial takes.</p>
+<p class="small">If you can follow "multiply these two numbers, then take the remainder after dividing by 23", you can follow every step.</p>
+</section>
+
+<section id="star">
+<h2>STAR is a score ballot with a head-to-head finish</h2>
+<p>STAR stands for Score Then Automatic Runoff. Voters fill in a score ballot: each candidate gets 0 to 5 stars. Nothing is ranked, and giving two candidates the same score is allowed.</p>
+<ul>
+<li><strong>Scoring round.</strong> Add up each candidate's stars. The two highest totals become the finalists.</li>
+<li><strong>Automatic runoff.</strong> Each ballot counts as one vote for whichever finalist it scored higher. A ballot that gave both finalists the same score counts as "no preference".</li>
+</ul>
+<p>So STAR is a hybrid. The ballot is a score ballot and the first round is a plain sum, but the runoff uses only the order the scores imply: which of the two finalists did this voter like more?</p>
+<h3>The example used throughout</h3>
+<div class="tw narrow">
+<table>
+<thead><tr><th>Stars</th><th class="n">A</th><th class="n">B</th><th class="n">C</th><th class="n">D</th></tr></thead>
+<tbody>
+<tr><th scope="row">Voter 1</th><td class="n">5</td><td class="n">4</td><td class="n">0</td><td class="n">1</td></tr>
+<tr><th scope="row">Voter 2</th><td class="n">5</td><td class="n">4</td><td class="n">1</td><td class="n">0</td></tr>
+<tr><th scope="row">Voter 3</th><td class="n">0</td><td class="n">5</td><td class="n">5</td><td class="n">0</td></tr>
+<tr class="sum"><th scope="row">Total</th><td class="n">10</td><td class="n">13</td><td class="n">6</td><td class="n">1</td></tr>
+</tbody>
+</table>
+</div>
+<p>In the scoring round, B (13 stars) and A (10) become the finalists. In the runoff, voters 1 and 2 scored A higher and voter 3 scored B higher, so <strong>A wins 2–1</strong>, even though B collected more stars. The two rounds ask different questions: the first asks who is liked most overall, the second asks which finalist more voters prefer.</p>
+<p>Ties have rules too. A tie for a finalist spot goes to the candidate more voters preferred head-to-head, and a tied runoff goes to the finalist with the higher score total.</p>
+</section>
+
+<section id="boxes">
+<h2>Encrypted numbers can be added, but not compared</h2>
+<p>Picture every number sealed in a locked metal box. Anyone can take two boxes and fuse them into a single box that holds the sum of their contents, without a key and without learning either number. Only the key holders can open a box, and they agree to open only the final one.</p>
+<p>Cryptographers call this <em>additively homomorphic encryption</em>. The scheme most voting systems use is called exponential ElGamal, and it's simple enough to do by hand.</p>
+<div class="note">
+<h3>How the locks work</h3>
+<p>Everyone agrees on a prime <var>p</var> and a number <var>g</var>. The key holders pick a secret number <var>x</var> and publish <var>h</var> = <var>g</var><sup><var>x</var></sup> mod <var>p</var>, the public key.</p>
+<ul>
+<li><strong>Lock</strong> a number <var>m</var> by picking a fresh random <var>r</var> and computing a pair of numbers:
+<div class="eq">(<var>c</var><sub>1</sub>, <var>c</var><sub>2</sub>) = (<var>g</var><sup><var>r</var></sup>, <var>g</var><sup><var>m</var></sup> · <var>h</var><sup><var>r</var></sup>) mod <var>p</var></div>
+Because <var>r</var> is new every time, locking the same vote twice gives two completely different pairs.</li>
+<li><strong>Add</strong> two locked numbers by multiplying them, first with first and second with second. Exponents add when powers multiply, so the result is (<var>g</var><sup><var>r</var>₁+<var>r</var>₂</sup>, <var>g</var><sup><var>m</var>₁+<var>m</var>₂</sup> · <var>h</var><sup><var>r</var>₁+<var>r</var>₂</sup>): a lock of <var>m</var>₁ + <var>m</var>₂.</li>
+<li><strong>Open</strong> a lock with the secret: <var>c</var><sub>2</sub> ÷ <var>c</var><sub>1</sub><sup><var>x</var></sup> = <var>g</var><sup><var>m</var></sup>. Then find <var>m</var> by trying 0, 1, 2… until <var>g</var><sup><var>m</var></sup> matches. That search would be hopeless for huge numbers, but election totals are small: at most 5 stars times the number of voters.</li>
+</ul>
+</div>
+<h3>A worked example with tiny numbers</h3>
+<p>Take <var>p</var> = 23, <var>g</var> = 4 and the secret <var>x</var> = 3, so the public key is <var>h</var> = 4³ mod 23 = 18. Real systems use numbers hundreds of digits long, or elliptic curves; these tiny ones are only for following along with a calculator.</p>
+<ul>
+<li>Lock 2 with <var>r</var> = 5: (4⁵, 4² · 18⁵) mod 23 = <strong>(12, 2)</strong>.</li>
+<li>Lock 3 with <var>r</var> = 7: (4⁷, 4³ · 18⁷) mod 23 = <strong>(8, 16)</strong>.</li>
+<li>Multiply: (12 · 8, 2 · 16) mod 23 = <strong>(4, 9)</strong>.</li>
+<li>Open: 4³ mod 23 = 18. Dividing by 18 mod 23 means multiplying by 9, because 18 · 9 = 162 = 7 · 23 + 1. So 9 ÷ 18 = 9 · 9 = 81, and 81 mod 23 = 12. Finally 4⁵ mod 23 = 12, so the box holds <strong>5</strong>.</li>
+</ul>
+<figure class="wide">
+<div class="lockrow" role="img" aria-label="Lock of 2, which is (12, 2), times lock of 3, which is (8, 16), equals (4, 9), which opens to 5">
+<div class="lb"><small>Lock(2)</small><code>(12, 2)</code></div>
+<span class="op">×</span>
+<div class="lb"><small>Lock(3)</small><code>(8, 16)</code></div>
+<span class="op">=</span>
+<div class="lb"><small>Lock(?)</small><code>(4, 9)</code></div>
+<span class="op">opens to</span>
+<div class="lb open">5</div>
+</div>
+<figcaption>Multiplying two locked pairs gives a lock of the sum. Nobody ever opened the 2 or the 3.</figcaption>
+</figure>
+<p>Here is the catch that shapes the rest of this tutorial. Locked numbers support adding, subtracting and multiplying by a number everyone knows, and nothing else. There is no way to ask two locked boxes "which of you holds more?" without opening them.</p>
+</section>
+
+<section id="round1">
+<h2>Round 1 is just addition</h2>
+<p>A STAR ballot travels as one locked score per candidate. Voter 1 sends Lock(5), Lock(4), Lock(0), Lock(1). The server multiplies together everyone's A boxes, everyone's B boxes and so on, which leaves four locked totals. The key holders open those four and get A 10, B 13, C 6, D 1, without opening any single ballot.</p>
+<p>There's one gap. The server can't see inside the boxes, so it can't tell Lock(4) from Lock(50), and a tampered device could stuff the scoring round. Every locked score therefore travels with a <strong>range proof</strong>: a short piece of math that convinces anyone the box holds 0, 1, 2, 3, 4 or 5, without revealing which. How such a proof can exist is coming up shortly.</p>
+<p>Plurality, approval and score voting end here, because their entire count is round 1. STAR has one more step.</p>
+</section>
+
+<section id="runoff">
+<h2>The runoff needs a comparison nobody can make</h2>
+<p>The runoff asks one question of every ballot: did this voter score finalist A higher than finalist B? Two things stand in the way.</p>
+<ul>
+<li><strong>The server can't compare locked boxes.</strong> Answering would mean opening every ballot, which is exactly what the encryption is there to prevent.</li>
+<li><strong>Nobody knows the finalists while people are voting.</strong> They're only known once round 1 has been opened, after the voters have gone home.</li>
+</ul>
+<p>So the comparison has to happen where the scores are still visible, on the voter's own device, and it has to cover every pair that could end up as the final two.</p>
+</section>
+
+<section id="pairs">
+<h2>So the voter's device compares every pair in advance</h2>
+<p>Before locking anything, the device works out who wins each head-to-head on this ballot. It records every pair as two yes/no counters, "the first is higher" and "the second is higher". A tie sets both to 0. Here are the example's three ballots:</p>
+<div class="tw">
+<table>
+<thead><tr><th>Pair</th><th>Voter 1</th><th>Voter 2</th><th>Voter 3</th><th class="n">Totals</th></tr></thead>
+<tbody>
+<tr class="hot"><th scope="row">A vs B</th><td>A</td><td>A</td><td>B</td><td class="n">A 2, B 1</td></tr>
+<tr><th scope="row">A vs C</th><td>A</td><td>A</td><td>C</td><td class="n">A 2, C 1</td></tr>
+<tr><th scope="row">A vs D</th><td>A</td><td>A</td><td>tie</td><td class="n">A 2, D 0</td></tr>
+<tr><th scope="row">B vs C</th><td>B</td><td>B</td><td>tie</td><td class="n">B 2, C 0</td></tr>
+<tr><th scope="row">B vs D</th><td>B</td><td>B</td><td>B</td><td class="n">B 3, D 0</td></tr>
+<tr><th scope="row">C vs D</th><td>D</td><td>C</td><td>C</td><td class="n">C 2, D 1</td></tr>
+</tbody>
+<caption>Each cell names the candidate that ballot scored higher, and travels as two locked counters. Only the highlighted row is ever opened.</caption>
+</table>
+</div>
+<p>Voter 1's A vs B cell, for example, travels as Lock(1) for "A higher" and Lock(0) for "B higher". The server adds up the counters across ballots exactly as it added the scores. Once round 1 names A and B as finalists, the trustees open just the A vs B counters: <strong>A 2, B 1</strong>. The other five rows stay locked forever. Opening them would only reveal totals, but the result doesn't need them, and a careful system opens nothing it doesn't need.</p>
+<p>The same table settles most ties. A tie for a finalist spot is decided head-to-head, and that head-to-head is just another row. If that's tied too, Equal Vote's rules fall back on counting five-star scores, which the table doesn't hold; a system that supports that last step needs one more locked counter per candidate: "did this candidate get 5 stars?"</p>
+<h3>What it costs</h3>
+<p>With <var>N</var> candidates, a ballot carries <var>N</var> locked scores plus <var>N</var>(<var>N</var> − 1)/2 pairs of two counters each. That adds up to <var>N</var> + <var>N</var>(<var>N</var> − 1) = <var>N</var>² locked numbers.</p>
+<div class="tw narrow">
+<table>
+<thead><tr><th class="n">Candidates</th><th class="n">STAR with the table</th><th class="n">Plain score ballot</th></tr></thead>
+<tbody>
+<tr><td class="n">3</td><td class="n">9</td><td class="n">3</td></tr>
+<tr><td class="n">4</td><td class="n">16</td><td class="n">4</td></tr>
+<tr><td class="n">5</td><td class="n">25</td><td class="n">5</td></tr>
+<tr><td class="n">10</td><td class="n">100</td><td class="n">10</td></tr>
+</tbody>
+<caption>Locked numbers per ballot.</caption>
+</table>
+</div>
+<p>Condorcet methods count exactly this kind of head-to-head table, so the same idea works for them.</p>
+</section>
+
+<section id="proofs">
+<h2>Proofs keep a device honest about what it locked</h2>
+<p>Everything arrives locked, so the server can't see whether a ballot cheats. A buggy or tampered device could send:</p>
+<ul>
+<li>a score of 50, to stuff round 1;</li>
+<li>a counter of 50, to stuff the runoff;</li>
+<li>true scores of A 0 and B 5, together with the counter "A is higher". That lie flips the very head-to-head the runoff will read.</li>
+</ul>
+<p>So every ballot carries <strong>zero-knowledge proofs</strong>: messages that convince anyone a statement about the locked numbers is true, while revealing nothing else. A STAR ballot has to prove three things:</p>
+<ol>
+<li>Every score is between 0 and 5.</li>
+<li>Every counter is 0 or 1, and in each pair at most one counter is 1.</li>
+<li>Every pair's counters match its two scores.</li>
+</ol>
+<p>Proofs like the first two are standard; Helios attaches them to every ballot. The third is the hard one, because it ties a <em>comparison</em> to numbers nobody can see.</p>
+<h3>The 36-row table</h3>
+<p>The way through is that scores only run from 0 to 5. Any pair of scores is one of 6 × 6 = 36 combinations, and each combination fixes what the counters must be. Write all 36 down as a public table:</p>
+<div class="tw narrow">
+<table>
+<thead><tr><th class="n">Score A</th><th class="n">Score B</th><th class="n">A higher</th><th class="n">B higher</th></tr></thead>
+<tbody>
+<tr><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td class="n">0</td><td class="n">1</td><td class="n">0</td><td class="n">1</td></tr>
+<tr class="gap"><td colspan="4">…</td></tr>
+<tr><td class="n">0</td><td class="n">5</td><td class="n">0</td><td class="n">1</td></tr>
+<tr class="gap"><td colspan="4">…</td></tr>
+<tr><td class="n">3</td><td class="n">2</td><td class="n">1</td><td class="n">0</td></tr>
+<tr class="gap"><td colspan="4">…</td></tr>
+<tr><td class="n">5</td><td class="n">4</td><td class="n">1</td><td class="n">0</td></tr>
+<tr><td class="n">5</td><td class="n">5</td><td class="n">0</td><td class="n">0</td></tr>
+</tbody>
+<caption>7 of the 36 rows. The same table serves every pair of candidates.</caption>
+</table>
+</div>
+<p>For each pair, the device proves that its four locked numbers (score A, score B, "A higher", "B higher") equal <strong>one row</strong> of this table, without saying which. The statement is "row 1, or row 2, or … or row 36", so it's called an <strong>OR-proof</strong>. Since the table contains only valid scores and counters, this one proof also covers statements 1 and 2.</p>
+<h3>How can you prove "one of 36" without saying which?</h3>
+<p>Proving a single row is easy for whoever locked the numbers, because they know the random <var>r</var> values. The usual proof has three moves: the prover commits to something, the verifier replies with a random challenge, and the prover answers. Its weakness is also its secret: anyone who knows the challenge <em>before</em> committing can produce a transcript that looks perfectly valid for a false statement. A transcript made that way is called simulated.</p>
+<p>An OR-proof uses this on purpose. The prover picks challenges for 35 of the rows in advance and simulates them. The verifier's one real challenge must equal the sum of all 36 challenges, which forces the challenge for the remaining row. The prover can only answer that one honestly, so it had better be the true row. The verifier sees 36 transcripts that all check out and can't tell which one was real. This construction is due to Cramer, Damgård and Schoenmakers (1994). In practice the challenge is computed by hashing everything the prover committed to (the Fiat–Shamir trick), so the whole proof is a single message attached to the ballot.</p>
+<p>With 5 candidates, that's 10 OR-proofs of 36 rows each on every ballot. Ballots get bigger and slower to check than a plain score ballot, but well within reach for a union, a university or an open-source project.</p>
+</section>
+
+<section id="trust">
+<h2>Trustees share the key, and anyone can recount</h2>
+<h3>No one holds the whole key</h3>
+<p>The secret <var>x</var> never exists in one place. With three trustees, each picks a secret piece <var>x</var>₁, <var>x</var>₂, <var>x</var>₃ and publishes <var>g</var> raised to it. The public key is the product of those three, <var>h</var> = <var>g</var><sup><var>x</var>₁+<var>x</var>₂+<var>x</var>₃</sup>. To open a locked total (<var>c</var><sub>1</sub>, <var>c</var><sub>2</sub>), each trustee publishes <var>c</var><sub>1</sub> raised to their own piece, with a proof that they used their real piece. Multiplying the three gives <var>c</var><sub>1</sub><sup><var>x</var></sup>, which is all that opening needs. No single trustee, and not the server, can open anything alone. Real systems use threshold versions, such as any 3 of 5 trustees, so one lost key can't block the count.</p>
+<h3>The public bulletin board</h3>
+<p>Every locked ballot is published with its proofs, and each voter gets a <strong>tracking code</strong>, a fingerprint (hash) of their locked ballot. That lets anyone check the whole election without trusting the people who ran it:</p>
+<ul>
+<li><strong>Recorded as cast:</strong> voters look up their own tracking code on the board.</li>
+<li><strong>Valid ballots only:</strong> anyone can re-check every ballot's proofs.</li>
+<li><strong>Counted as recorded:</strong> anyone can multiply the published boxes themselves and check the trustees' decryption proofs against the totals.</li>
+</ul>
+<p>One gap is left: what if the voter's device locks the wrong vote? The answer is the <strong>Benaloh challenge</strong>. Before casting, a voter can tell the device "show me what you locked". The device reveals the random values, and the voter, or an independent checker, confirms that the ballot holds what they chose. That challenged ballot is thrown away and they vote again. A cheating device can't know in advance which ballots will be challenged, so every attempt to cheat risks being caught.</p>
+</section>
+
+<section id="try">
+<h2>Try it: a whole election in your browser</h2>
+<p><b>Teaching model.</b> The browser simulates the proof check using the underlying scores. It does not generate a cryptographic proof. This standalone demonstration uses random toy values and may use alphabetical order for unresolved finalist ties. The <a href="learn.html#9">guided course</a> uses the simulator’s toy-v1 stopping rules.</p>
+<p>Here is the full pipeline running on this page with toy-sized numbers (<var>p</var> = 2039): far too small to be secure, but every step is real. Change a score, then watch what each device sends, what the server holds, and the little that the trustees open.</p>
+<div class="lab wide" id="lab">
+<div class="g2">
+<div>
+<h3>Ballots</h3>
+<div class="tw" style="margin-bottom:0">
+<table class="ballots">
+<thead><tr><th><span class="small">Stars</span></th><th>A</th><th>B</th><th>C</th><th>D</th></tr></thead>
+<tbody id="bt"></tbody>
+</table>
+</div>
+<div class="ctl">
+<label class="chk"><input type="checkbox" id="lie"><span>Voter 1's device lies: it locks the true scores but flips every head-to-head counter</span></label>
+<button class="btn" type="button" id="reset">Reset to the example</button>
+</div>
+</div>
+<div>
+<h3>What the trustees open</h3>
+<p class="res" id="res" aria-live="polite">A wins the runoff 2–1</p>
+<p class="sub" id="fin"></p>
+<div class="bars" id="bars"></div>
+<p class="small">Gold bars are the finalists. A bar is full at 15 stars, the most 3 voters can give.</p>
+</div>
+</div>
+<div class="blk">
+<h3>Head-to-head counters</h3>
+<div class="pg" id="pg"></div>
+<p class="small" id="tie" hidden></p>
+<p class="warn" id="liemsg" hidden></p>
+</div>
+<div class="g2 blk">
+<div>
+<h3>What a device sends</h3>
+<div class="seg" id="seg" role="group" aria-label="Choose a voter"><button type="button" data-v="0" aria-pressed="true">Voter 1</button><button type="button" data-v="1" aria-pressed="false">Voter 2</button><button type="button" data-v="2" aria-pressed="false">Voter 3</button></div>
+<p class="sub">16 locked numbers: 4 scores, and 2 counters for each of the 6 pairs. Each is a pair (<var>c</var><sub>1</sub>, <var>c</var><sub>2</sub>).</p>
+<p id="devstat" class="ok"></p>
+<div class="chips" id="dev"></div>
+</div>
+<div>
+<h3>What the server holds</h3>
+<p class="sub">Each slot multiplied across all three ballots. These could be published; nobody can read them without the trustees.</p>
+<div class="chips" id="srv"></div>
+</div>
+</div>
+<p class="small blk" style="margin-bottom:0">Toy parameters: <var>p</var> = 2039, <var>g</var> = 4, and three trustees whose key pieces were picked at random when this page loaded. Every score change re-locks all the ballots with fresh randomness, so the locked numbers change completely even where the vote didn't. The proof check here applies the rule the OR-proofs enforce; it doesn't compute real proofs.</p>
+</div>
+</section>
+
+<section id="mixnets">
+<h2>Mixnets: shuffle first, then open every ballot</h2>
+<p>The other way to count STAR is not to add locked ballots at all, but to <strong>shuffle</strong> them. Several independent mix servers take turns. Each takes the list of locked ballots, re-locks every one with fresh randomness (it multiplies each by a lock of 0, which changes how it looks but not what it holds), and passes them on in a secret random order, with a proof that the output holds exactly the same ballots as the input. After the last mix, nobody can link an output ballot to the voter who cast it, provided at least one mix server kept its shuffle secret.</p>
+<p>Then the trustees open every ballot individually, and anyone can count them with the ordinary STAR rules.</p>
+<figure class="wide">
+<div class="fig" id="mixbox"><svg id="mixfig" role="img" aria-label="Five locked ballots pass through two mix servers that re-lock and reorder them; the opened score patterns at the end can't be traced back to voters"></svg></div>
+<figcaption>Each mix server re-locks and reorders the ballots, so the opened patterns on the right can't be traced to voters. The patterns themselves, though, are public.</figcaption>
+</figure>
+<h3>What you gain</h3>
+<ul>
+<li><strong>Any counting rule works.</strong> STAR, IRV, STV, Condorcet: the opened ballots are counted like paper ones, with no <var>N</var>² table.</li>
+<li><strong>Simpler ballots.</strong> An invalid ballot, such as a score of 50, is visible once opened and can be thrown out, so ballots need far less proof. They still carry a proof that the voter knows what's inside, so nobody can copy someone else's locked ballot.</li>
+<li><strong>Standard parts.</strong> The shuffle proof is the same whatever the voting method.</li>
+</ul>
+<h3>What you lose</h3>
+<p>Every ballot is published, anonymously, and that opens the door to the <strong>Italian attack</strong>. A coercer tells a voter: "Give my candidate 5 stars, and score the others exactly 3, 0, 4 and 1." Then they search the opened ballots for that pattern. A STAR ballot with 5 candidates has 6⁵ = 7,776 possible score patterns; with 10 candidates it has 6¹⁰, about 60 million. In all but the largest elections most patterns appear only once, so a ballot works like a fingerprint. The pairwise table never opens a single ballot, so the attack has nothing to search.</p>
+<p>Belenios, for example, adds up locked ballots for simple questions and switches to a mixnet for complex methods such as Condorcet and STV.</p>
+</section>
+
+<section id="compare">
+<h2>Two designs, side by side</h2>
+<div class="tw wide">
+<table class="stack">
+<thead><tr><th></th><th>Pairwise table (add while locked)</th><th>Mixnet (shuffle, then open)</th></tr></thead>
+<tbody>
+<tr><th scope="row">Locked numbers per ballot, 5 candidates</th><td>25</td><td>5</td></tr>
+<tr><th scope="row">Proofs on each ballot</th><td>10 OR-proofs of 36 rows</td><td>A proof the voter knows the contents</td></tr>
+<tr><th scope="row">Proofs by the election</th><td>Decryption proofs</td><td>A shuffle proof per mix server, plus decryption proofs</td></tr>
+<tr><th scope="row">Made public</th><td>Totals, plus the runoff pair</td><td>Every ballot, anonymously</td></tr>
+<tr><th scope="row">Counting rules</th><td>Sums and head-to-heads: score, STAR, Condorcet</td><td>Any rule, including IRV and STV</td></tr>
+<tr><th scope="row">Score-pattern coercion (Italian attack)</th><td>Not possible</td><td>A real risk with many candidates</td></tr>
+<tr><th scope="row">Secrecy relies on</th><td>Too few trustees colluding</td><td>Too few trustees colluding, and one honest mix server</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section id="rust">
+<h2>Build the toy in Rust</h2>
+<p>The whole scheme fits in a few dozen lines. This version uses the same toy numbers as the demo and plain <code>u64</code> arithmetic, with no crates. It locks candidate A's three scores from the example, merges them, and has three trustees open the total. Save it as <code>main.rs</code> and run <code>rustc main.rs &amp;&amp; ./main</code>.</p>
+<div class="codebar"><span>main.rs</span><button class="btn copy" type="button" data-for="rs">Copy</button></div>
+<pre><code id="rs">// Toy exponential ElGamal. Tiny numbers: for learning only, NOT secure.
+const P: u64 = 2039; // a "safe" prime: P = 2Q + 1
+const Q: u64 = 1019; // how many distinct powers of G there are
+const G: u64 = 4; // generator of that group
+
+/// base^exp mod P, by repeated squaring.
+fn pow(mut base: u64, mut exp: u64) -&gt; u64 {
+    let mut acc = 1;
+    base %= P;
+    while exp &gt; 0 {
+        if exp &amp; 1 == 1 {
+            acc = acc * base % P;
+        }
+        base = base * base % P;
+        exp &gt;&gt;= 1;
+    }
+    acc
+}
+
+/// One locked number: the pair (c1, c2).
+#[derive(Clone, Copy, Debug)]
+struct Locked {
+    c1: u64,
+    c2: u64,
+}
+
+/// Lock m with public key h and a fresh random r.
+fn lock(m: u64, h: u64, r: u64) -&gt; Locked {
+    Locked { c1: pow(G, r), c2: pow(G, m) * pow(h, r) % P }
+}
+
+/// Multiplying two locks gives a lock of the SUM.
+fn add(a: Locked, b: Locked) -&gt; Locked {
+    Locked { c1: a.c1 * b.c1 % P, c2: a.c2 * b.c2 % P }
+}
+
+/// Every trustee raises c1 to their secret piece; together that is c1^x.
+fn open(c: Locked, pieces: &amp;[u64]) -&gt; u64 {
+    let shared = pieces.iter().fold(1, |acc, &amp;xi| acc * pow(c.c1, xi) % P);
+    let g_m = c.c2 * pow(shared, P - 2) % P; // divide = multiply by the inverse
+    (0..Q).find(|&amp;m| pow(G, m) == g_m).expect("total too big for the toy")
+}
+
+fn main() {
+    let pieces = [211, 457, 890]; // one secret piece per trustee
+    let h = pieces.iter().fold(1, |acc, &amp;xi| acc * pow(G, xi) % P); // public key
+
+    // Candidate A's scores from three voters, and the r each device picked.
+    // Real code draws r from a cryptographic random generator.
+    let scores: [u64; 3] = [5, 5, 0];
+    let rs: [u64; 3] = [101, 502, 733];
+
+    let ballots: Vec&lt;Locked&gt; = scores.iter().zip(rs).map(|(&amp;m, r)| lock(m, h, r)).collect();
+    for (i, b) in ballots.iter().enumerate() {
+        println!("voter {} sends {:?}", i + 1, b);
+    }
+    let total = ballots.iter().copied().reduce(add).unwrap();
+    println!("server holds  {:?}", total);
+    println!("trustees open {}", open(total, &amp;pieces));
+}</code></pre>
+<div class="codebar"><span>Output</span></div>
+<pre><code>voter 1 sends Locked { c1: 534, c2: 1542 }
+voter 2 sends Locked { c1: 354, c2: 1514 }
+voter 3 sends Locked { c1: 1838, c2: 1235 }
+server holds  Locked { c1: 529, c2: 854 }
+trustees open 10</code></pre>
+<p>Voters 1 and 2 both gave A five stars, yet their locked pairs look nothing alike: that's the random <var>r</var> at work. To take it further, draw each <var>r</var> from a cryptographic random generator, lock all 16 numbers of a 4-candidate ballot, and pick the finalists' counters out of the merged totals. For anything real, use a vetted library with a standard group (ElectionGuard's specification defines one) or an elliptic curve such as Ristretto, which the <code>curve25519-dalek</code> crate provides.</p>
+</section>
+
+<section id="exercises">
+<h2>Check your understanding</h2>
+<p class="q">1. With 6 candidates, how many locked numbers does a STAR ballot carry in the pairwise-table design?</p>
+<details><summary>Answer</summary><p>36. That's 6 scores plus 15 pairs with two counters each (6 + 30), which matches the formula <var>N</var>².</p></details>
+<p class="q">2. In the example, voter 1 changes C's score from 0 to 5. Who are the finalists, which locked row do the trustees open, and who wins?</p>
+<details><summary>Answer</summary><p>The totals become A 10, B 13, C 11, D 1, so B and C are the finalists and the trustees open the B vs C row. Voter 1 now prefers C (5 to 4), voter 2 prefers B (4 to 1), and voter 3 has no preference (5 and 5). The runoff is tied 1–1, so the higher score total decides: B wins. You can check this in the demo.</p></details>
+<p class="q">3. Why can't the server simply work out the runoff from the locked scores it already has?</p>
+<details><summary>Answer</summary><p>The runoff needs a comparison between two scores on each ballot. Locked numbers can be added but not compared, and opening each ballot to compare them would destroy the secret ballot.</p></details>
+<p class="q">4. A device sends scores A 0 and B 5, with the counters "A higher" = 1 and "B higher" = 0. What stops it?</p>
+<details><summary>Answer</summary><p>The OR-proof for the A vs B pair. The four numbers (0, 5, 1, 0) aren't a row of the public table, whose row for scores 0 and 5 is (0, 5, 0, 1). The device can't produce a proof that checks out, so the server rejects the ballot.</p></details>
+<p class="q">5. Why does a mixnet allow the Italian attack when the pairwise table doesn't?</p>
+<details><summary>Answer</summary><p>A mixnet ends by opening every ballot, anonymously, so a coercer can search for an agreed score pattern. The pairwise table only ever opens totals, so there are no individual patterns to find.</p></details>
+</section>
+
+<section id="remember">
+<h2>What to remember</h2>
+<ul>
+<li>Encrypted ballots can be <strong>added but not compared</strong>. That one fact decides how each voting method can be counted while locked.</li>
+<li>STAR's scoring round is a sum, so it's easy. Its runoff is a comparison, so the voter's device makes every comparison in advance: <var>N</var>² locked numbers per ballot.</li>
+<li><strong>Zero-knowledge proofs</strong>, here OR-proofs over a 36-row table, let the server reject a lying ballot it can't read.</li>
+<li><strong>Trustees</strong> share the decryption key, and a <strong>public bulletin board</strong> lets anyone recheck the whole count.</li>
+<li><strong>Mixnets</strong> handle any counting rule but publish every ballot, which invites the Italian attack.</li>
+</ul>
+<h3>Further reading</h3>
+<ul class="reading">
+<li><a href="https://heliosvoting.org">Helios Voting</a>, the classic web-based verifiable voting system</li>
+<li><a href="https://www.belenios.org">Belenios</a>, verifiable voting with both homomorphic tallying and mixnets</li>
+<li><a href="https://github.com/microsoft/electionguard">ElectionGuard</a>, Microsoft's open-source specification and tools</li>
+<li><a href="https://www.starvoting.org/ties">STAR Voting: how ties are broken</a></li>
+<li><a href="https://en.wikipedia.org/wiki/STAR_voting">STAR voting</a>, <a href="https://en.wikipedia.org/wiki/ElGamal_encryption">ElGamal encryption</a>, <a href="https://en.wikipedia.org/wiki/Mix_network">mix networks</a> and <a href="https://en.wikipedia.org/wiki/Zero-knowledge_proof">zero-knowledge proofs</a> on Wikipedia</li>
+</ul>
+</section>
+</main>
+
+<footer>
+<p class="small">The numbers on this page are toy-sized so you can follow along. Real systems use groups with numbers hundreds of digits long, or elliptic curves.</p>
+</footer>
+
+<script>
+{
+const P=2039,Q=1019,G=4,C=['A','B','C','D'];
+const PAIRS=[];for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)PAIRS.push([i,j]);
+const START=[[5,4,0,1],[5,4,1,0],[0,5,5,0]];
+let S=START.map(r=>r.slice()),lie=false,show=0,R=null;
+const $=id=>document.getElementById(id);
+const pw=(b,e)=>{let a=1;b%=P;while(e>0){if(e&1)a=a*b%P;b=b*b%P;e=Math.floor(e/2)}return a};
+const rnd=()=>{let u;try{u=crypto.getRandomValues(new Uint32Array(1))[0]}catch(e){u=Math.floor(Math.random()*4294967296)}return 1+u%(Q-1)};
+const pieces=[rnd(),rnd(),rnd()];
+const H=pieces.reduce((a,x)=>a*pw(G,x)%P,1);
+const LOG=new Map();for(let m=0,v=1;m<Q;m++){LOG.set(v,m);v=v*G%P}
+const lock=m=>{const r=rnd();return[pw(G,r),pw(G,m)*pw(H,r)%P]};
+const mul=(a,b)=>[a[0]*b[0]%P,a[1]*b[1]%P];
+const open=c=>{const s=pieces.reduce((a,x)=>a*pw(c[0],x)%P,1);return LOG.get(c[1]*pw(s,P-2)%P)};
+const cnt=(s,i,j)=>[s[i]>s[j]?1:0,s[j]>s[i]?1:0];
+const plain=(s,liar)=>({s:s.slice(),p:PAIRS.map(([i,j])=>{const c=cnt(s,i,j);return liar?[c[1],c[0]]:c})});
+const badPairs=b=>PAIRS.map(([i,j],k)=>{const c=cnt(b.s,i,j);return c[0]!==b.p[k][0]||c[1]!==b.p[k][1]});
+const enc=b=>({s:b.s.map(lock),p:b.p.map(c=>c.map(lock))});
+const pk=(i,j)=>PAIRS.findIndex(([a,b])=>(a===i&&b===j)||(a===j&&b===i));
+const fmt=c=>'('+c[0]+', '+c[1]+')';
+const bl=n=>n+(n===1?' ballot':' ballots');
+const LK='<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><use href="#lock" width="24" height="24"/></svg>';
+const chips=(b,bad)=>b.s.map((c,k)=>`<div class="chip"><b>Score ${C[k]}</b>${fmt(c)}</div>`).join('')+PAIRS.map(([i,j],k)=>`<div class="chip${bad&&bad[k]?' bad':''}"><b>${C[i]} vs ${C[j]}</b>${C[i]} ${fmt(b.p[k][0])}<br>${C[j]} ${fmt(b.p[k][1])}</div>`).join('');
+
+function compute(){
+  const sent=S.map((s,v)=>plain(s,lie&&v===0));
+  const bad=sent.map(badPairs),ok=bad.map(b=>!b.some(Boolean));
+  const L=S.map(s=>enc(plain(s,false)));
+  const liarL=lie&&!ok[0]?enc(sent[0]):null;
+  const tS=C.map((_,c)=>L.map(b=>b.s[c]).reduce(mul));
+  const tP=PAIRS.map((_,k)=>[0,1].map(z=>L.map(b=>b.p[k][z]).reduce(mul)));
+  const tot=tS.map(open);
+  const opened=new Map();
+  const h2h=(i,j,why)=>{const k=pk(i,j);if(!opened.has(k))opened.set(k,{v:tP[k].map(open),why});const v=opened.get(k).v;return PAIRS[k][0]===i?v:[v[1],v[0]]};
+  const order=[0,1,2,3].sort((a,b)=>tot[b]-tot[a]||a-b);
+  const cut=tot[order[1]],higher=order.filter(c=>tot[c]>cut),tied=order.filter(c=>tot[c]===cut),slots=2-higher.length;
+  let fin,tie='';
+  if(tied.length===slots)fin=higher.concat(tied);
+  else if(tied.length===2){
+    const [a,b]=tied,[x,y]=h2h(a,b,'opened to break the tie'),w=x>=y?a:b;
+    fin=higher.concat([w]);
+    tie=x!==y?`${C[a]} and ${C[b]} tied on ${cut} stars for the last finalist spot, so the trustees also opened their head-to-head counters: ${C[w]} is preferred ${Math.max(x,y)} to ${Math.min(x,y)}.`
+      :`${C[a]} and ${C[b]} tied on ${cut} stars and are also level head-to-head. STAR's rules would go on to count five-star scores, which this demo leaves out, so it takes ${C[a]}.`;
+  }else{
+    fin=higher.concat(tied.slice(0,slots));
+    tie=`${tied.map(c=>C[c]).join(', ')} tied on ${cut} stars. Breaking a tie between three or more takes more rules than this demo has, so it goes in letter order.`;
+  }
+  fin.sort((a,b)=>tot[b]-tot[a]||a-b);
+  const [f1,f2]=fin,[x,y]=h2h(f1,f2,'opened for the runoff'),none=3-x-y;
+  let win=null,head;
+  if(x!==y){win=x>y?f1:f2;head=`${C[win]} wins the runoff ${Math.max(x,y)}–${Math.min(x,y)}`}
+  else if(tot[f1]!==tot[f2]){win=f1;head=`${C[f1]} wins on stars after a ${x}–${y} runoff`}
+  else head=`A dead heat between ${C[f1]} and ${C[f2]}`;
+  let ln='';
+  if(lie){
+    if(ok[0])ln='Voter 1 gave every candidate the same score, so there is nothing to flip: the lying device ends up sending an honest ballot.';
+    else{
+      const k=pk(f1,f2),sm=[0,1].map(z=>sent.reduce((a,b)=>a+b.p[k][z],0)),[lx,ly]=PAIRS[k][0]===f1?sm:[sm[1],sm[0]];
+      const lw=lx>ly?f1:ly>lx?f2:tot[f1]!==tot[f2]?f1:null;
+      ln=`The server rejects voter 1's ballot because its proof fails, and voter 1 votes again from an honest device; the result above uses that ballot. Without the proof check, the runoff counters would read ${C[f1]} ${lx}, ${C[f2]} ${ly}`+(lw===win?', and the winner happens to stay the same.':lw===null?', a dead heat.':`, and ${C[lw]} would win instead.`);
+    }
+  }
+  R={bad,ok,L,liarL,tS,tP,tot,opened,fin,f1,f2,x,y,none,head,tie,ln};
+}
+
+function paint(){
+  const r=R;
+  $('res').textContent=r.head;
+  $('fin').textContent=`Finalists: ${C[r.f1]} with ${r.tot[r.f1]} stars and ${C[r.f2]} with ${r.tot[r.f2]}. In the runoff, ${bl(r.x)} preferred ${C[r.f1]}, ${bl(r.y)} preferred ${C[r.f2]} and ${r.none} had no preference.`;
+  $('bars').innerHTML=C.map((n,c)=>`<div class="r${r.fin.includes(c)?' fin':''}"><span>${n}</span><div class="bar"><i style="width:${(r.tot[c]/15*100).toFixed(1)}%"></i></div><span class="n">${r.tot[c]}</span></div>`).join('');
+  $('pg').innerHTML=PAIRS.map(([i,j],k)=>{const o=r.opened.get(k);return o?`<div class="pc op"><b>${C[i]} vs ${C[j]}</b>${C[i]} ${o.v[0]}, ${C[j]} ${o.v[1]}<small>${o.why}</small></div>`:`<div class="pc"><b>${C[i]} vs ${C[j]}</b>${LK} stays locked</div>`}).join('');
+  $('tie').textContent=r.tie;$('tie').hidden=!r.tie;
+  $('liemsg').textContent=r.ln;$('liemsg').hidden=!r.ln;
+  const liar=show===0&&r.liarL;
+  const st=$('devstat');
+  st.className=liar?'warn':'ok';
+  st.textContent=liar?`Proof fails for ${PAIRS.filter((_,k)=>r.bad[0][k]).map(([i,j])=>C[i]+' vs '+C[j]).join(', ')}: those counters match no row of the table, so the server rejects this ballot.`:'Proofs check out: every pair of counters matches a row of the table.';
+  $('dev').innerHTML=chips(liar?r.liarL:r.L[show],liar?r.bad[0]:null);
+  $('srv').innerHTML=chips({s:r.tS,p:r.tP},null);
+}
+
+$('bt').innerHTML=START.map((row,v)=>`<tr><th scope="row">Voter ${v+1}</th>`+row.map((_,c)=>`<td><select id="s${v}${c}" data-v="${v}" data-c="${c}" aria-label="Voter ${v+1}, stars for ${C[c]}">`+[0,1,2,3,4,5].map(n=>`<option value="${n}">${n}</option>`).join('')+'</select></td>').join('')+'</tr>').join('');
+const sync=()=>S.forEach((row,v)=>row.forEach((x,c)=>{$('s'+v+c).value=String(x)}));
+const update=()=>{compute();paint()};
+$('bt').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.v!==undefined){S[+t.dataset.v][+t.dataset.c]=+t.value;update()}});
+$('lie').addEventListener('change',e=>{lie=e.target.checked;update()});
+$('reset').addEventListener('click',()=>{S=START.map(r=>r.slice());lie=false;$('lie').checked=false;sync();update()});
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;show=+b.dataset.v;$('seg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));paint()});
+sync();update();
+
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{
+  const t=$(b.dataset.for).textContent;
+  try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){b.textContent='Select the code to copy'}
+  setTimeout(()=>{b.textContent='Copy'},1800);
+}));
+
+const MB=[[5,4,0,1],[5,4,1,0],[0,5,5,0],[2,5,3,0],[4,1,5,2]];
+const PERM=[[2,0,4,1,3],[1,3,0,4,2]];
+const box=$('mixbox'),svg=$('mixfig');
+const drawMix=()=>{
+  const W=box.getBoundingClientRect().width,H=box.getBoundingClientRect().height;
+  if(!W||!H)return;
+  const n=5,top=34,bot=6,rowH=(H-top-bot)/n,bh=Math.min(32,rowH-8);
+  const narrow=W<520,bw=Math.max(62,Math.min(118,W/6));
+  const xs=[0,1,2,3].map(k=>2+k*(W-4-bw)/3);
+  const y=i=>top+i*rowH+(rowH-bh)/2;
+  const labels=narrow?['Cast','Mix 1','Mix 2','Opened']:['Cast, locked','After mix server 1','After mix server 2','Opened'];
+  const pos=MB.map((_,i)=>{const p1=PERM[0][i],p2=PERM[1][p1];return[i,p1,p2,p2]});
+  let s='';
+  pos.forEach(p=>{for(let k=0;k<3;k++){const x1=xs[k]+bw,x2=xs[k+1],y1=y(p[k])+bh/2,y2=y(p[k+1])+bh/2,mx=(x1+x2)/2;s+=`<path d="M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}" class="mline"/>`}});
+  for(let k=0;k<4;k++)for(let i=0;i<n;i++){
+    const X=xs[k],Y=y(i),cx=X+bw/2,cy=Y+bh/2;
+    s+=`<rect x="${X}" y="${Y}" width="${bw}" height="${bh}" rx="5" class="${k===0?'mcast':k===3?'mopen':'mlock'}"/>`;
+    if(k===0)s+=`<text x="${cx}" y="${cy+4.5}" text-anchor="middle" class="mt">${narrow?'V':'Voter '}${i+1}</text>`;
+    else if(k<3)s+=`<use href="#lock" x="${cx-8}" y="${cy-8}" width="16" height="16" class="mlk"/>`;
+    else{const b=pos.findIndex(p=>p[3]===i);s+=`<text x="${cx}" y="${cy+4}" text-anchor="middle" class="mm">${MB[b].join(' ')}</text>`}
+  }
+  labels.forEach((t,k)=>{s+=`<text x="${xs[k]+bw/2}" y="18" text-anchor="middle" class="ml">${t}</text>`});
+  svg.innerHTML=s;
+};
+const mixObserver=new ResizeObserver(drawMix);
+mixObserver.observe(box);
+}
+</script>
+</body>
+</html>

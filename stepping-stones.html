@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crypto Math Stepping Stones</title>
+<style>
+/* VOICE everyday learning: a calm, encouraging study path
+   IDEA stepping stones across a river, from the high-school bank to the cryptography bank
+   PICTURE the river drawn across the top; six sandstone stones you click, crossed ones turn coral
+   COLOUR white ground, deep river teal #0d5c63 field, sandstone #ece1c8, coral #ff6b4a for crossed, ink #13201f
+   TYPE Outfit 800 display + Atkinson Hyperlegible text + JetBrains Mono for numbers and code
+   LAYOUT river band with title and progress; stones in a 760px column beside a sticky pocket calculator; phone: title, vertical river, folded calculator, stones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1716);--ink:light-dark(#13201f,#e4eeec);--mute:light-dark(#566664,#9db1ae);--field:light-dark(#0d5c63,#0a3c41);--sand:#ece1c8;--coral:#ff6b4a;--coralt:light-dark(#b93d22,#ff8f76);--link:light-dark(#0b6870,#6fd3d9);--panel:light-dark(#f1f7f6,#16211f);--rule:light-dark(#d6e2e0,#2a3a38);--sans:"Atkinson Hyperlegible",system-ui,sans-serif;--disp:"Outfit",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);overflow-x:clip}
+a{color:var(--link);text-underline-offset:2px}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.hero{background:var(--field);color:#fff;padding-bottom:0}
+.hero .in{max-width:1240px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 40px;margin-bottom:18px}
+h1{font:800 clamp(34px,5vw,52px)/1.05 var(--disp);letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+.lede{max-width:36em;margin:0;color:#dcefee;font-size:clamp(16px,1.6vw,18px)}
+.prog{font:16px/1.4 var(--sans);color:#dcefee;text-align:right}
+.prog strong{font:800 40px/1 var(--disp);color:#fff;display:block}
+.prog a{color:#fff;font-weight:700}
+.fig{position:relative;height:310px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+@media(max-width:640px){.fig{height:640px}.prog{text-align:left}}
+.bank{fill:var(--sand)}
+.pebble{fill:#cdbb93}
+.rip{fill:none;stroke:#fff;opacity:.22;stroke-width:1.6;stroke-linecap:round}
+.route{fill:none;stroke:#fff;opacity:.5;stroke-width:2.2;stroke-dasharray:1 8;stroke-linecap:round}
+.sh{fill:#04282b;opacity:.5}
+.body{fill:var(--sand);stroke:#b3a173;stroke-width:1.5}
+.hl{fill:#fff;opacity:.5}
+.stn.done .body{fill:var(--coral);stroke:#c94a2f}
+.stn.done .gl{fill:#fff}
+.stn:hover .body{stroke:#fff;stroke-width:3}
+.stn:focus{outline:none}
+.stn:focus-visible .body{stroke:#ffd166;stroke-width:4}
+.gl{font:600 13px var(--mono);fill:#3a2f1c}
+.lab{font:700 14px var(--sans);fill:#fff;paint-order:stroke;stroke:var(--field);stroke-width:4px}
+.bl{font:700 14px var(--sans);fill:#cfe7e6}
+.blk{font:700 14px var(--sans);fill:#3a2f1c}
+.wrap{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:clamp(28px,4vw,56px);padding:clamp(28px,4vw,48px) max(5vw,16px) 0;align-items:start}
+@media(max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}.calc{order:-1}}
+main{max-width:780px}
+.intro{background:var(--panel);border-radius:12px;padding:18px 22px 4px;margin-bottom:12px}
+.intro h2{font:800 22px/1.2 var(--disp);margin:0 0 8px}
+.stone{padding-top:40px;border-top:1px solid var(--rule);margin-top:36px}
+.stone:first-of-type{border-top:0;margin-top:8px}
+.sh2{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:6px}
+.sh2 h2{font:800 clamp(26px,3vw,32px)/1.1 var(--disp);letter-spacing:-.01em;margin:0;flex:1 1 14em;display:flex;align-items:center;gap:12px}
+.mini{width:38px;height:24px;flex:none}
+.mini ellipse{fill:var(--sand);stroke:#b3a173;stroke-width:1.5}
+.stone.done .mini ellipse{fill:var(--coral);stroke:#c94a2f}
+.idea{font-size:19px;color:var(--mute);margin:0 0 18px}
+h3{font:700 17px/1.3 var(--sans);margin:24px 0 8px}
+ul,ol{padding-left:1.25em;margin:0 0 14px}
+li{margin-bottom:6px}
+p{margin:0 0 14px}
+.mark{font:700 15px var(--sans);min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--coralt);background:transparent;color:var(--coralt);cursor:pointer;flex:none}
+.mark[aria-pressed=true]{background:var(--coral);border-color:var(--coral);color:#fff}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+.checks{list-style:none;padding:0}
+.checks>li{border:1px solid var(--rule);border-radius:10px;padding:10px 14px;margin-bottom:8px}
+details summary{font:700 15px/36px var(--sans);color:var(--link);cursor:pointer;width:max-content}
+details p{margin:4px 0 6px}
+.codebar{display:flex;justify-content:space-between;align-items:center;margin:20px 0 6px}
+.codebar h3{margin:0}
+.copy{font:700 14px var(--sans);min-height:40px;padding:0 14px;border-radius:8px;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+pre{background:var(--panel);border-radius:10px;padding:14px 16px;font:14px/1.6 var(--mono);overflow-x:auto;margin:0 0 14px}
+code{font-family:var(--mono);font-size:.9em}
+pre code{font-size:inherit}
+.c{color:var(--mute)}
+.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:8px}
+@media(max-width:600px){.links{grid-template-columns:minmax(0,1fr)}}
+.links h3{margin-top:4px}
+.links ul{list-style:none;padding:0}
+.next{font:700 16px var(--sans);display:inline-block;margin-top:4px}
+.calc{position:sticky;top:16px;background:var(--panel);border-radius:14px;padding:4px 18px 16px}
+@media(max-width:1000px){.calc{position:static}}
+.calc summary{font:800 20px/48px var(--disp);color:var(--ink)}
+.calc .sub{font-size:15px;color:var(--mute);margin:0 0 12px}
+.ins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.ins label{font:700 14px var(--mono);display:grid;gap:4px}
+.ins input{font:600 16px var(--mono);height:44px;width:100%;padding:0 10px;border:1.5px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pre button{font:700 13px var(--sans);min-height:36px;padding:0 10px;border-radius:18px;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.out{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:15px}
+.out dt{color:var(--mute)}
+.out dd{margin:0;font:600 15px var(--mono);text-align:right;white-space:nowrap}
+.out dd.long{white-space:normal;font:15px/1.4 var(--sans);max-width:12em}
+.cmsg{font-size:14px;color:var(--coralt);margin:10px 0 0;min-height:1.2em}
+.later,.res{padding-top:40px;border-top:1px solid var(--rule);margin-top:36px}
+.later h2,.res h2{font:800 clamp(24px,2.8vw,30px)/1.15 var(--disp);margin:0 0 12px}
+.res dl{margin:0}
+.res dt{font-weight:700;margin-top:14px}
+.res dd{margin:2px 0 0}
+footer{max-width:1240px;margin:48px auto 0;padding:24px max(5vw,16px) 48px;border-top:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;font-size:15px;color:var(--mute)}
+.reset{font:700 14px var(--sans);min-height:40px;padding:0 14px;border-radius:8px;border:1.5px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer}
+@media(prefers-reduced-motion:no-preference){.body{transition:fill .3s ease}}
+</style>
+<meta name="description" content="Follow six short topics with a pocket calculator and self-checks.">
+</head>
+<body>
+<div style="padding:12px 5%;background:#321851;font:600 16px/1.6 system-ui"><a style="color:white" href="index.html">← STAR Toy</a> &nbsp; <a style="color:#ffdf8a" href="index.html#guides">Reading list</a> &nbsp; <a style="color:white" href="capacity-limits.html">Next lesson →</a></div>
+<header class="hero band">
+<div class="in">
+<div class="top">
+<div>
+<h1>Stepping stones to cryptography</h1>
+<p class="lede">Six pieces of math take you from high-school level to the ideas behind modern cryptography. Cross them in order: learn each one, check yourself by hand, then try it in Python.</p>
+</div>
+<p class="prog" aria-live="polite"><strong id="pcount">0</strong><span id="ptext">of 6 stones crossed</span><br><span id="pnextwrap">Next stone: <a id="pnext" href="#remainders">Remainders</a></span></p>
+</div>
+<div class="fig" id="river"><svg id="riverSvg" role="group" aria-label="A river with six stepping stones from high-school math to cryptography. Each stone links to its topic."></svg></div>
+</div>
+</header>
+
+<div class="wrap">
+<main>
+<div class="intro">
+<h2>How to use this page</h2>
+<ul>
+<li>Click a stone, or scroll, to open its topic.</li>
+<li>Learn it from the linked lessons, then answer the checks on paper <em>before</em> opening the answers.</li>
+<li>Run the Python lines, and use the pocket calculator to try your own numbers.</li>
+<li>Mark the stone as crossed when the checks feel easy. There's no calculus anywhere: if you can do division with a remainder, you can start.</li>
+</ul>
+</div>
+
+<section class="stone" id="remainders" data-id="remainders">
+<div class="sh2"><h2><svg class="mini" viewBox="0 0 38 24" aria-hidden="true"><ellipse cx="19" cy="12" rx="17" ry="10"/></svg>Remainders</h2><button class="mark" type="button" data-id="remainders" aria-pressed="false">Mark as crossed</button></div>
+<p class="idea">Clock arithmetic: count up, and wrap around when you reach p.</p>
+<h3>What to learn</h3>
+<ul>
+<li>Division with a remainder: 17 = 3 · 5 + 2, so 17 mod 5 = 2.</li>
+<li>Adding and multiplying, then keeping only the remainder: (12 · 8) mod 23 = 96 mod 23 = 4.</li>
+<li>Negative numbers wrap too: −1 mod 26 = 25.</li>
+<li>The word "congruent": 17 ≡ 2 (mod 5) means both leave the same remainder.</li>
+</ul>
+<h3>Why cryptography needs it</h3>
+<p>Many public-key schemes use modular arithmetic. Wrapping around keeps numbers a fixed size and scrambles the patterns an attacker would follow.</p>
+<h3>Check yourself</h3>
+<ol class="checks">
+<li>What is 23 mod 7?<details><summary>Answer</summary><p><strong>2</strong>, because 23 = 3 · 7 + 2.</p></details></li>
+<li>It's 9 o'clock. What time is it 5 hours later on a 12-hour clock?<details><summary>Answer</summary><p>(9 + 5) mod 12 = <strong>2</strong> o'clock.</p></details></li>
+<li>Decrypt the Caesar message DWWDFN, which was shifted forward by 3.<details><summary>Answer</summary><p><strong>ATTACK</strong>. Each letter moves back 3: D→A, W→T, F→C, N→K.</p></details></li>
+</ol>
+<div class="codebar"><h3>Try it in Python</h3><button class="copy" type="button">Copy</button></div>
+<pre><code>17 % 5            <span class="c"># 2</span>
+(12 * 8) % 23     <span class="c"># 4</span>
+-1 % 26           <span class="c"># 25: Python wraps negatives for you</span>
+''.join(chr((ord(c) - 65 - 3) % 26 + 65) for c in 'DWWDFN')   <span class="c"># 'ATTACK'</span></code></pre>
+<div class="links">
+<div><h3>Explore in the cryptography library</h3><ul><li><a href="https://masiarek.github.io/cryptography-learning-library/02_Classical_Ciphers/index.html">Classical ciphers</a></li><li><a href="https://masiarek.github.io/cryptography-learning-library/02_Classical_Ciphers/frequency_analysis/index.html">Breaking a cipher by counting</a></li></ul></div>
+<div><h3>Learn it from</h3><ul><li><a href="https://www.khanacademy.org/computing/computer-science/cryptography">Khan Academy</a>: Cryptography, Modular arithmetic</li><li><a href="https://cryptohack.org/challenges/">CryptoHack</a>: General, Mathematics</li></ul></div>
+</div>
+<a class="next" href="#powers">Next stone: Powers</a>
+</section>
+
+<section class="stone" id="powers" data-id="powers">
+<div class="sh2"><h2><svg class="mini" viewBox="0 0 38 24" aria-hidden="true"><ellipse cx="19" cy="12" rx="17" ry="10"/></svg>Powers</h2><button class="mark" type="button" data-id="powers" aria-pressed="false">Mark as crossed</button></div>
+<p class="idea">Two exponent rules carry most of public-key cryptography.</p>
+<h3>What to learn</h3>
+<ul>
+<li>g<sup>a</sup> · g<sup>b</sup> = g<sup>a+b</sup>, and (g<sup>a</sup>)<sup>b</sup> = g<sup>ab</sup> = (g<sup>b</sup>)<sup>a</sup>.</li>
+<li>The same rules hold mod p, and you can take the remainder after every step, so you never need the giant number.</li>
+<li>Fast powers by repeated squaring: g<sup>16</sup> is four squarings, not fifteen multiplications.</li>
+</ul>
+<h3>Why cryptography needs it</h3>
+<p>Diffie–Hellman is the second rule in action: (g<sup>a</sup>)<sup>b</sup> = (g<sup>b</sup>)<sup>a</sup>, so two people reach the same number without ever sending it. The ElGamal "locks that add up" in the STAR voting tutorial are the first rule.</p>
+<h3>Check yourself</h3>
+<ol class="checks">
+<li>What is 3<sup>4</sup> mod 7?<details><summary>Answer</summary><p>81 mod 7 = <strong>4</strong>.</p></details></li>
+<li>What is 2<sup>10</sup> mod 11?<details><summary>Answer</summary><p>1024 mod 11 = <strong>1</strong>. That's no accident: it's Fermat's little theorem, on the next stone.</p></details></li>
+<li>Diffie–Hellman with p = 23 and g = 5: Alice picks 6, Bob picks 15. What do they send, and what secret do they end up sharing?<details><summary>Answer</summary><p>Alice sends 5<sup>6</sup> mod 23 = <strong>8</strong>, Bob sends 5<sup>15</sup> mod 23 = <strong>19</strong>. Alice computes 19<sup>6</sup> mod 23 and Bob computes 8<sup>15</sup> mod 23, and both get <strong>2</strong>.</p></details></li>
+</ol>
+<div class="codebar"><h3>Try it in Python</h3><button class="copy" type="button">Copy</button></div>
+<pre><code>pow(3, 4, 7)                    <span class="c"># 4</span>
+pow(5, 6, 23)                   <span class="c"># 8: Alice sends this</span>
+pow(5, 15, 23)                  <span class="c"># 19: Bob sends this</span>
+pow(19, 6, 23), pow(8, 15, 23)  <span class="c"># (2, 2): the same secret</span></code></pre>
+<div class="links">
+<div><h3>Explore in the cryptography library</h3><ul><li><a href="https://masiarek.github.io/cryptography-learning-library/07_Public_Key/diffie_hellman_by_hand/index.html">Diffie–Hellman by hand</a></li></ul></div>
+<div><h3>Learn it from</h3><ul><li><a href="https://www.khanacademy.org/computing/computer-science/cryptography">Khan Academy</a>: Modern cryptography, Diffie–Hellman</li><li><a href="https://cryptohack.org/challenges/">CryptoHack</a>: Mathematics, then Diffie-Hellman</li></ul></div>
+</div>
+<a class="next" href="#inverses">Next stone: Primes and inverses</a>
+</section>
+
+<section class="stone" id="inverses" data-id="inverses">
+<div class="sh2"><h2><svg class="mini" viewBox="0 0 38 24" aria-hidden="true"><ellipse cx="19" cy="12" rx="17" ry="10"/></svg>Primes and inverses</h2><button class="mark" type="button" data-id="inverses" aria-pressed="false">Mark as crossed</button></div>
+<p class="idea">How to divide when you can only multiply.</p>
+<h3>What to learn</h3>
+<ul>
+<li>Primes, and the greatest common divisor (gcd).</li>
+<li>Euclid's algorithm: gcd(84, 36) → gcd(36, 12) → gcd(12, 0) = 12.</li>
+<li>The inverse of a mod p: the number that multiplies a to 1. It exists exactly when gcd(a, p) = 1.</li>
+<li>Fermat's little theorem: for a prime p, a<sup>p−1</sup> mod p = 1, so a<sup>p−2</sup> is the inverse of a.</li>
+<li>Later, for RSA: Euler's φ (phi) function.</li>
+</ul>
+<h3>Why cryptography needs it</h3>
+<p>Opening a lock, RSA decryption and digital signatures all divide mod p, and dividing means multiplying by an inverse.</p>
+<h3>Check yourself</h3>
+<ol class="checks">
+<li>What is gcd(84, 36)?<details><summary>Answer</summary><p><strong>12</strong>.</p></details></li>
+<li>What is the inverse of 4 mod 9?<details><summary>Answer</summary><p><strong>7</strong>, because 4 · 7 = 28 = 3 · 9 + 1.</p></details></li>
+<li>What is the inverse of 18 mod 23?<details><summary>Answer</summary><p><strong>9</strong>, because 18 · 9 = 162 = 7 · 23 + 1. It's the "divide by 18" step in the STAR voting tutorial.</p></details></li>
+</ol>
+<div class="codebar"><h3>Try it in Python</h3><button class="copy" type="button">Copy</button></div>
+<pre><code>import math
+math.gcd(84, 36)        <span class="c"># 12</span>
+pow(4, -1, 9)           <span class="c"># 7 (Python 3.8 or later)</span>
+pow(18, 23 - 2, 23)     <span class="c"># 9: Fermat, a^(p-2) is the inverse</span></code></pre>
+<div class="links">
+<div><h3>Explore in the cryptography library</h3><ul><li><a href="https://masiarek.github.io/cryptography-learning-library/07_Public_Key/rsa_by_hand/index.html">RSA by hand</a></li></ul></div>
+<div><h3>Learn it from</h3><ul><li><a href="https://www.khanacademy.org/computing/computer-science/cryptography">Khan Academy</a>: Modular arithmetic (inverses, Euclid), Primality test</li><li><a href="https://cryptohack.org/challenges/">CryptoHack</a>: Mathematics (GCD, Extended GCD, Modular Inverting)</li></ul></div>
+</div>
+<a class="next" href="#one-way">Next stone: One-way functions</a>
+</section>
+
+<section class="stone" id="one-way" data-id="one-way">
+<div class="sh2"><h2><svg class="mini" viewBox="0 0 38 24" aria-hidden="true"><ellipse cx="19" cy="12" rx="17" ry="10"/></svg>One-way functions</h2><button class="mark" type="button" data-id="one-way" aria-pressed="false">Mark as crossed</button></div>
+<p class="idea">Easy forwards, hopeless backwards.</p>
+<h3>What to learn</h3>
+<ul>
+<li>A group, informally: numbers plus one operation that never leads outside the set, like multiplying mod 23.</li>
+<li>The order of an element: how many steps until its powers come back to 1. The powers of 4 mod 23 reach only 11 numbers before repeating.</li>
+<li>A generator: an element whose powers reach every member of the group.</li>
+<li>The discrete logarithm: given g, p and g<sup>x</sup> mod p, find x. For a well-chosen prime hundreds of digits long, no known method is fast enough.</li>
+</ul>
+<h3>Why cryptography needs it</h3>
+<p>Every public key is a power that anyone can compute and nobody can undo. Elliptic curves are a different group with the same one-way property, and zero-knowledge proofs such as the Schnorr protocol are built on it too.</p>
+<h3>Check yourself</h3>
+<ol class="checks">
+<li>Find x with 5<sup>x</sup> mod 23 = 8.<details><summary>Answer</summary><p><strong>6</strong>. That's Alice's secret from the Powers stone, and finding it is exactly the eavesdropper's problem.</p></details></li>
+<li>What is the order of 2 mod 7?<details><summary>Answer</summary><p><strong>3</strong>: the powers go 2, 4, 1, then repeat.</p></details></li>
+<li>Why is the discrete logarithm easy here but hard in real life?<details><summary>Answer</summary><p>With p = 23 you can simply try all 22 exponents. With a prime hundreds of digits long, trying them all is impossible, and no known shortcut is fast enough.</p></details></li>
+</ol>
+<div class="codebar"><h3>Try it in Python</h3><button class="copy" type="button">Copy</button></div>
+<pre><code>[x for x in range(22) if pow(5, x, 23) == 8]   <span class="c"># [6]</span>
+sorted({pow(4, k, 23) for k in range(22)})      <span class="c"># 11 numbers: 4 has order 11</span></code></pre>
+<div class="links">
+<div><h3>Explore in the cryptography library</h3><ul><li><a href="https://masiarek.github.io/cryptography-learning-library/07_Public_Key/index.html">Public-key cryptography</a></li><li><a href="https://masiarek.github.io/cryptography-learning-library/09_Protocols/tls_handshake/index.html">The TLS handshake</a></li><li><a href="star-tutorial.html">Counting STAR votes without opening a ballot</a></li></ul></div>
+<div><h3>Learn it from</h3><ul><li><a href="https://www.khanacademy.org/computing/computer-science/cryptography">Khan Academy</a>: Modern cryptography, discrete logarithm problem</li><li><a href="https://cryptohack.org/challenges/">CryptoHack</a>: Diffie-Hellman</li></ul></div>
+</div>
+<a class="next" href="#bits">Next stone: Bits and XOR</a>
+</section>
+
+<section class="stone" id="bits" data-id="bits">
+<div class="sh2"><h2><svg class="mini" viewBox="0 0 38 24" aria-hidden="true"><ellipse cx="19" cy="12" rx="17" ry="10"/></svg>Bits and XOR</h2><button class="mark" type="button" data-id="bits" aria-pressed="false">Mark as crossed</button></div>
+<p class="idea">Everything is bits, and XOR is the operation that undoes itself.</p>
+<h3>What to learn</h3>
+<ul>
+<li>Binary and hexadecimal: the letter A is 65 = 0x41 = 01000001.</li>
+<li>A byte is 8 bits, and text becomes bytes through an encoding such as UTF-8.</li>
+<li>XOR (⊕) gives 1 where two bits differ, and (m ⊕ k) ⊕ k = m.</li>
+<li>Shifts and rotations, the moves block ciphers and hash functions are built from.</li>
+</ul>
+<h3>Why cryptography needs it</h3>
+<p>Symmetric ciphers, hashes and MACs work on bytes, not on numbers mod p. The one-time pad is XOR with a random key, and reusing that key is the classic mistake.</p>
+<h3>Check yourself</h3>
+<ol class="checks">
+<li>What is 1100 ⊕ 1010?<details><summary>Answer</summary><p><strong>0110</strong>.</p></details></li>
+<li>Write the letter A in hex and in binary.<details><summary>Answer</summary><p><strong>0x41</strong> and <strong>01000001</strong>.</p></details></li>
+<li>Two messages are encrypted with the same one-time-pad key. What does c<sub>1</sub> ⊕ c<sub>2</sub> give an attacker?<details><summary>Answer</summary><p><strong>m<sub>1</sub> ⊕ m<sub>2</sub></strong>. The key cancels out, leaving the two messages mixed together, which is often enough to read both.</p></details></li>
+</ol>
+<div class="codebar"><h3>Try it in Python</h3><button class="copy" type="button">Copy</button></div>
+<pre><code>bin(0b1100 ^ 0b1010)     <span class="c"># '0b110', that is 0110</span>
+hex(ord('A'))            <span class="c"># '0x41'</span>
+m, k = 0b1010, 0b0110
+(m ^ k) ^ k == m         <span class="c"># True</span>
+'hi'.encode().hex()      <span class="c"># '6869'</span></code></pre>
+<div class="links">
+<div><h3>Explore in the cryptography library</h3><ul><li><a href="https://masiarek.github.io/cryptography-learning-library/02_Classical_Ciphers/one_time_pad/index.html">The one-time pad</a></li><li><a href="https://masiarek.github.io/cryptography-learning-library/05_Symmetric/ecb_leaks/index.html">ECB leaks the picture</a></li><li><a href="https://masiarek.github.io/cryptography-learning-library/06_Integrity_and_MACs/hmac_and_constant_time/index.html">HMAC, and comparing in constant time</a></li><li><a href="https://masiarek.github.io/cryptography-learning-library/10_How_It_Breaks/nonce_reuse/index.html">Nonce reuse</a></li></ul></div>
+<div><h3>Learn it from</h3><ul><li><a href="https://cryptohack.org/challenges/">CryptoHack</a>: General, Encoding and XOR</li><li><a href="https://www.khanacademy.org/computing/computer-science/cryptography">Khan Academy</a>: Ciphers, the one-time pad</li></ul></div>
+</div>
+<a class="next" href="#chance">Next stone: Counting and chance</a>
+</section>
+
+<section class="stone" id="chance" data-id="chance">
+<div class="sh2"><h2><svg class="mini" viewBox="0 0 38 24" aria-hidden="true"><ellipse cx="19" cy="12" rx="17" ry="10"/></svg>Counting and chance</h2><button class="mark" type="button" data-id="chance" aria-pressed="false">Mark as crossed</button></div>
+<p class="idea">How big is big enough, and how lucky can an attacker get?</p>
+<h3>What to learn</h3>
+<ul>
+<li>Counting keys, and measuring the count in bits: log<sub>2</sub> of the number of keys.</li>
+<li>The birthday paradox: matches turn up after about √N tries, not N.</li>
+<li>What "negligible" means: a chance like 2<sup>−128</sup>.</li>
+<li>Frequencies: letters, passwords and keys are rarely spread evenly.</li>
+</ul>
+<h3>Why cryptography needs it</h3>
+<p>Choosing key, hash and nonce lengths is arithmetic with these numbers. And most real breaks exploit uneven chances, such as weak passwords or a bad random generator, rather than the math of the cipher.</p>
+<h3>Check yourself</h3>
+<ol class="checks">
+<li>How many bits of security does a 4-digit PIN give?<details><summary>Answer</summary><p>log<sub>2</sub>(10,000) ≈ <strong>13.3 bits</strong>.</p></details></li>
+<li>How many people do you need for a better than even chance that two share a birthday?<details><summary>Answer</summary><p><strong>23</strong>, which gives 50.7%.</p></details></li>
+<li>About how many tries until two outputs of a 64-bit hash collide?<details><summary>Answer</summary><p>About <strong>2<sup>32</sup></strong>, roughly 4.3 billion: the square root of 2<sup>64</sup>.</p></details></li>
+<li>A letter-substitution cipher has 26! ≈ 2<sup>88</sup> keys. Why does it still fall to counting letters?<details><summary>Answer</summary><p>Every E in the message becomes the same letter, so the frequencies show through. A huge key count isn't security on its own.</p></details></li>
+</ol>
+<div class="codebar"><h3>Try it in Python</h3><button class="copy" type="button">Copy</button></div>
+<pre><code>import math
+math.log2(10_000)               <span class="c"># 13.29</span>
+math.log2(math.factorial(26))   <span class="c"># 88.38</span>
+p = 1
+for k in range(23):
+    p *= (365 - k) / 365
+1 - p                           <span class="c"># 0.507</span></code></pre>
+<div class="links">
+<div><h3>Explore in the cryptography library</h3><ul><li><a href="https://masiarek.github.io/cryptography-learning-library/03_Randomness/random_is_not_secret/index.html">random is not secrets</a></li><li><a href="https://masiarek.github.io/cryptography-learning-library/04_Hashing/a_hash_is_not_encryption/index.html">A hash is not encryption</a></li><li><a href="https://masiarek.github.io/cryptography-learning-library/08_Passwords/hashing_a_password/index.html">Hashing a password</a></li></ul></div>
+<div><h3>Learn it from</h3><ul><li><a href="https://www.khanacademy.org/computing/computer-science/cryptography">Khan Academy</a>: Randomized algorithms</li><li><a href="https://cryptohack.org/challenges/">CryptoHack</a>: Hash Functions</li></ul></div>
+</div>
+</section>
+
+<section class="later" id="later">
+<h2>On the far bank: what comes later</h2>
+<ul>
+<li><strong>Linear algebra</strong> (vectors and matrices) and <strong>polynomials mod something.</strong> These are the math of lattices, behind post-quantum cryptography and fully homomorphic encryption. In your library: <a href="https://masiarek.github.io/cryptography-learning-library/13_Frontier/post_quantum/index.html">Post-quantum</a>.</li>
+<li><strong>Elliptic curves.</strong> Start by treating them as "another group" from the One-way stone; the geometry can wait.</li>
+<li><strong>Proofs and security definitions</strong>, written as games between a challenger and an attacker. Come to these once all six stones feel easy.</li>
+</ul>
+</section>
+
+<section class="res" id="resources">
+<h2>Where to learn and practise</h2>
+<dl>
+<dt><a href="https://www.khanacademy.org/computing/computer-science/cryptography">Khan Academy: Journey into cryptography</a></dt>
+<dd>Short, gentle videos on modular arithmetic, primes and RSA, pitched at high-school level. Best for stones 1 to 4.</dd>
+<dt><a href="https://cryptohack.org">CryptoHack</a></dt>
+<dd>Free puzzles you solve in Python, starting from XOR and modular arithmetic. Do them alongside every stone.</dd>
+<dt><a href="https://www.crypto-textbook.com">Christof Paar: Understanding Cryptography</a></dt>
+<dd>A clear textbook with free recorded lectures. The next step once the stones are crossed.</dd>
+<dt><em>Serious Cryptography</em>, by Jean-Philippe Aumasson</dt>
+<dd>How real systems use these ideas, with light math.</dd>
+<dt><a href="https://joyofcryptography.com">The Joy of Cryptography</a>, by Mike Rosulek</dt>
+<dd>A free online textbook for when you want to read security proofs.</dd>
+</dl>
+</section>
+</main>
+
+<aside class="calc" aria-label="Pocket calculator">
+<details id="calcd" open>
+<summary>Pocket calculator</summary>
+<p class="sub">Numbers mod p, for checking answers and trying your own.</p>
+<div class="ins">
+<label for="ca">a<input id="ca" inputmode="numeric" autocomplete="off" value="5"></label>
+<label for="cb">b<input id="cb" inputmode="numeric" autocomplete="off" value="6"></label>
+<label for="cp">p<input id="cp" inputmode="numeric" autocomplete="off" value="23"></label>
+</div>
+<div class="pre" role="group" aria-label="Examples">
+<button type="button" data-v="5,6,23">Alice's key</button>
+<button type="button" data-v="18,1,23">Inverse of 18</button>
+<button type="button" data-v="4,12,23">Discrete log</button>
+<button type="button" data-v="84,36,36">gcd(84, 36)</button>
+</div>
+<dl class="out" aria-live="polite">
+<dt>a mod p</dt><dd id="o1"></dd>
+<dt>(a + b) mod p</dt><dd id="o2"></dd>
+<dt>(a × b) mod p</dt><dd id="o3"></dd>
+<dt>a<sup>b</sup> mod p</dt><dd id="o4"></dd>
+<dt>inverse of a mod p</dt><dd id="o5"></dd>
+<dt>gcd(a, p)</dt><dd id="o6"></dd>
+<dt>x with a<sup>x</sup> ≡ b (mod p)</dt><dd id="o7"></dd>
+</dl>
+<p class="cmsg" id="cmsg"></p>
+</details>
+</aside>
+</div>
+
+<footer>
+<span>Your progress is saved in this browser only.</span>
+<button class="reset" type="button" id="reset">Reset progress</button>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const STONES=[
+  {id:'remainders',name:'Remainders',glyph:'17 % 5'},
+  {id:'powers',name:'Powers',glyph:'gˣ'},
+  {id:'inverses',name:'Primes and inverses',glyph:'a⁻¹'},
+  {id:'one-way',name:'One-way functions',glyph:'4ˣ≡12'},
+  {id:'bits',name:'Bits and XOR',glyph:'⊕'},
+  {id:'chance',name:'Counting and chance',glyph:'2¹²⁸'}];
+const KEY='crypto-stepping-stones-v1';
+let crossed=new Set();
+try{crossed=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...crossed]))}catch(e){}};
+
+const fig=$('river'),svg=$('riverSvg');
+function drawRiver(){
+  const r=fig.getBoundingClientRect(),W=r.width,H=r.height;
+  if(!W||!H)return;
+  let seed=11;const rand=()=>(seed=seed*16807%2147483647)/2147483647;
+  const vert=H>450;let s='',pts=[];
+  if(!vert){
+    const b=Math.max(56,W*.07),span=(W-2*b)/6,rx=Math.min(56,span*.36),ry=rx*.56,mid=H/2+10;
+    s+=`<path class="bank" d="M0 0H${b}Q${b+14} ${H*.25} ${b} ${H*.5}Q${b-14} ${H*.75} ${b} ${H}H0Z"/>`;
+    s+=`<path class="bank" d="M${W} 0H${W-b}Q${W-b-14} ${H*.25} ${W-b} ${H*.5}Q${W-b+14} ${H*.75} ${W-b} ${H}H${W}Z"/>`;
+    for(let k=0;k<14;k++){s+=`<circle class="pebble" cx="${6+rand()*(b-22)}" cy="${12+rand()*(H-24)}" r="${1.5+rand()*3}"/><circle class="pebble" cx="${W-6-rand()*(b-22)}" cy="${12+rand()*(H-24)}" r="${1.5+rand()*3}"/>`}
+    for(let k=0;k<22;k++){const x=b+24+rand()*(W-2*b-70),y=rand()<.5?42+rand()*18:H-30+rand()*16,w=14+rand()*26;s+=`<path class="rip" d="M${x} ${y}q${w/2} -5 ${w} 0"/>`}
+    pts=STONES.map((st,i)=>{const x=b+(i+.5)*span,up=i%2===0,y=mid+(up?-26:26);return{x,y,rx,ry,lx:x,ly:up?y-ry-14:y+ry+24,a:'middle'}});
+    s+=`<path class="route" d="M${b-6} ${mid}`+pts.map(p=>`L${p.x} ${p.y}`).join('')+`L${W-b+6} ${mid}"/>`;
+    s+=`<text class="bl" x="${b+12}" y="26">From high-school math</text><text class="bl" x="${W-b-12}" y="26" text-anchor="end">to cryptography</text>`;
+  }else{
+    const b=54,span=(H-2*b)/6,rx=Math.min(46,W*.13),ry=rx*.56,cx=W/2,dx=Math.min(W*.2,90);
+    s+=`<path class="bank" d="M0 0V${b}Q${W*.25} ${b+12} ${W*.5} ${b}Q${W*.75} ${b-12} ${W} ${b}V0Z"/>`;
+    s+=`<path class="bank" d="M0 ${H}V${H-b}Q${W*.25} ${H-b-12} ${W*.5} ${H-b}Q${W*.75} ${H-b+12} ${W} ${H-b}V${H}Z"/>`;
+    for(let k=1;k<6;k++){const x=12+rand()*(W-60),w=14+rand()*22,y=b+k*span;s+=`<path class="rip" d="M${x} ${y}q${w/2} -5 ${w} 0"/>`}
+    pts=STONES.map((st,i)=>{const left=i%2===0,x=cx+(left?-dx:dx),y=b+(i+.5)*span;return{x,y,rx,ry,lx:left?x+rx+12:x-rx-12,ly:y+5,a:left?'start':'end'}});
+    s+=`<path class="route" d="M${cx} ${b-4}`+pts.map(p=>`L${p.x} ${p.y}`).join('')+`L${cx} ${H-b+4}"/>`;
+    s+=`<text class="blk" x="${W/2}" y="${b/2+4}" text-anchor="middle">High-school math</text><text class="blk" x="${W/2}" y="${H-b/2+8}" text-anchor="middle">Cryptography</text>`;
+  }
+  pts.forEach((p,i)=>{const st=STONES[i],done=crossed.has(st.id);
+    s+=`<a href="#${st.id}" class="stn${done?' done':''}" aria-label="${st.name}${done?', crossed':''}"><ellipse class="sh" cx="${p.x}" cy="${p.y+7}" rx="${p.rx}" ry="${p.ry}"/><ellipse class="body" cx="${p.x}" cy="${p.y}" rx="${p.rx}" ry="${p.ry}"/><ellipse class="hl" cx="${p.x-p.rx*.22}" cy="${p.y-p.ry*.58}" rx="${p.rx*.42}" ry="${p.ry*.2}"/><text class="gl" x="${p.x}" y="${p.y+5}" text-anchor="middle">${st.glyph}</text><text class="lab" x="${p.lx}" y="${p.ly}" text-anchor="${p.a}">${st.name}</text></a>`});
+  svg.innerHTML=s;
+}
+const riverObserver=new ResizeObserver(drawRiver);
+riverObserver.observe(fig);
+
+function paintProgress(){
+  document.querySelectorAll('.mark').forEach(b=>{const on=crossed.has(b.dataset.id);b.setAttribute('aria-pressed',String(on));b.textContent=on?'Crossed ✓':'Mark as crossed';b.closest('.stone').classList.toggle('done',on)});
+  const n=STONES.filter(s=>crossed.has(s.id)).length,next=STONES.find(s=>!crossed.has(s.id));
+  $('pcount').textContent=n;
+  $('ptext').textContent=n===1?'of 6 stones crossed':'of 6 stones crossed';
+  if(next){$('pnextwrap').hidden=false;$('pnext').textContent=next.name;$('pnext').href='#'+next.id}
+  else{$('pnextwrap').hidden=false;$('pnext').textContent='the far bank';$('pnext').href='#later'}
+  drawRiver();
+}
+document.querySelectorAll('.mark').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.id;crossed.has(id)?crossed.delete(id):crossed.add(id);save();paintProgress()}));
+$('reset').addEventListener('click',()=>{crossed.clear();save();paintProgress()});
+
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{
+  const t=b.closest('.codebar').nextElementSibling.textContent;
+  try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){b.textContent='Select to copy'}
+  setTimeout(()=>{b.textContent='Copy'},1800);
+}));
+
+const parse=v=>{v=String(v).trim().replace(/[\s_,]/g,'');return /^-?\d+$/.test(v)?BigInt(v):null};
+const md=(a,p)=>((a%p)+p)%p;
+const pmod=(g,e,p)=>{let r=1n%p;g=md(g,p);while(e>0n){if(e&1n)r=r*g%p;g=g*g%p;e>>=1n}return r};
+const egcd=(a,b)=>{let r0=a,r1=b,s0=1n,s1=0n;while(r1!==0n){const q=r0/r1;[r0,r1]=[r1,r0-q*r1];[s0,s1]=[s1,s0-q*s1]}return[r0,s0]};
+function calc(){
+  const a=parse($('ca').value),b=parse($('cb').value),p=parse($('cp').value);
+  const out=['','','','','','',''];let msg='';
+  const set=()=>out.forEach((v,i)=>{const d=$('o'+(i+1));d.textContent=v||'—';d.className=v&&v.length>14?'long':''});
+  if(a===null||b===null||p===null){msg='Type whole numbers in a, b and p.';set();$('cmsg').textContent=msg;return}
+  if(p<2n){msg='p must be 2 or more.';set();$('cmsg').textContent=msg;return}
+  const am=md(a,p),bm=md(b,p);
+  out[0]=String(am);out[1]=String(md(a+b,p));out[2]=String(md(a*b,p));
+  out[3]=b<0n?'b must be 0 or more':String(pmod(a,b,p));
+  const [g,s]=egcd(am,p);
+  out[4]=g===1n?String(md(s,p)):'none, since gcd ≠ 1';
+  out[5]=String(g<0n?-g:g);
+  if(p>200000n)out[6]='p is too big to search: that is the one-way idea';
+  else{let x=-1,cur=1n%p;const lim=Number(p);for(let k=0;k<lim;k++){if(cur===bm){x=k;break}cur=cur*am%p}out[6]=x<0?'none':String(x)}
+  set();$('cmsg').textContent=msg;
+}
+['ca','cb','cp'].forEach(id=>$(id).addEventListener('input',calc));
+document.querySelectorAll('.pre button').forEach(b=>b.addEventListener('click',()=>{const [a,bb,p]=b.dataset.v.split(',');$('ca').value=a;$('cb').value=bb;$('cp').value=p;calc()}));
+try{if(window.matchMedia('(max-width:1000px)').matches)$('calcd').open=false}catch(e){}
+calc();paintProgress();
+}
+</script>
+</body>
+</html>

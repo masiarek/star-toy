@@ -26,7 +26,7 @@ pre{overflow:auto;padding:16px;background:#251939;color:white;border-radius:12px
 
 <h1>Modular wrap-around</h1>
 <p>Counting mod <i>n</i> runs round a circle: after <i>n</i> − 1 comes 0 again. That one idea is behind clocks, calendars, ring buffers, the Caesar cipher, compass headings and integer overflow. This lesson covers why the wrap happens, why you can wrap at any step, how to wrap without dividing, how to wrap into ranges other than 0 … <i>n</i> − 1, distances around a circle, and fixed-width integers, where wrapping is arithmetic mod 2<sup><i>w</i></sup>. Then tips, common mistakes, exercises with solutions, code, book chapters with page numbers, and videos.</p>
-<p>Builds on: Division algorithm and congruence mod n (remainders, congruence, and % for negative numbers in each language).</p>
+<p>Builds on <a href="division.html">Division algorithm and congruence mod n</a> (remainders, congruence, and % for negative numbers in each language).</p>
 <p><a href="explorer.html#powers">Open the explorer</a> to try the clock, distance, overflow, exponentiation and encrypted bulletin. The bulletin multiplies encrypted pairs modulo <i>p</i>. The decoded sum wraps modulo the order <i>q</i>.</p>
 <p><a href="explorer.html#bulletin">Try the encrypted bulletin</a>. Keep the inputs 2, 5 and 4. Predict what happens when you switch from p = 47 to p = 23.</p>
 <h2>Before you start: two ideas this lesson uses</h2>
@@ -502,5 +502,5 @@ print(total)                             # 11</code></pre>
 <li><a href="https://doc.rust-lang.org/book/ch03-02-data-types.html#integer-overflow">The Rust Book: Integer Overflow</a>, <a href="https://doc.rust-lang.org/std/primitive.u8.html#method.wrapping_add">u8::wrapping_add</a>, <a href="https://doc.rust-lang.org/std/num/struct.Wrapping.html">std::num::Wrapping</a> and <a href="https://doc.rust-lang.org/std/primitive.i64.html#method.rem_euclid">i64::rem_euclid</a>.</li>
 <li><a href="https://docs.python.org/3/reference/expressions.html#binary-arithmetic-operations">Python docs: the // and % operators</a>.</li>
 </ul>
-<p>Previous in the series: Division algorithm and congruence mod n. Next topics: residue systems, gcd and the Euclidean algorithm, and the ring ℤ/<i>n</i>ℤ.</p>
+<p>Previous in the series · <a href="division.html">Division algorithm and congruence mod n</a>. Next topics: residue systems, gcd and the Euclidean algorithm, and the ring ℤ/<i>n</i>ℤ.</p>
 </body></html>
