@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STAR toy: the score budget and the nonce budget</title>
+<style>
+/* Same family as the Stepping Stones page: river teal field, sandstone, coral for "wraps" and limits.
+   Outfit for headings, Atkinson Hyperlegible for text, JetBrains Mono for numbers and code. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1716);--ink:light-dark(#13201f,#e4eeec);--mute:light-dark(#566664,#9db1ae);--field:light-dark(#0d5c63,#0a3c41);--sand:light-dark(#f6efdf,#2a2619);--coral:#ff6b4a;--coralt:light-dark(#b93d22,#ff8f76);--ok:light-dark(#1f7a4a,#6fd39b);--link:light-dark(#0b6870,#6fd3d9);--panel:light-dark(#f1f7f6,#16211f);--rule:light-dark(#b9cbc8,#3a4c4a);--sans:"Atkinson Hyperlegible",system-ui,sans-serif;--disp:"Outfit",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans)}
+a{color:var(--link);text-underline-offset:2px}
+.hero{background:var(--field);color:#fff;padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero .in{max-width:1000px;margin:0 auto}
+.eyebrow{font:600 14px var(--mono);letter-spacing:.04em;color:#bfe3e1;margin:0 0 8px}
+h1{font:800 clamp(32px,4.6vw,48px)/1.08 var(--disp);letter-spacing:-.02em;margin:0 0 14px}
+.lede{max-width:44em;margin:0 0 6px;color:#dcefee}
+.term{font:14px/1.5 var(--mono);background:#06363a;color:#e6f4f3;border-radius:8px;padding:10px 14px;margin:14px 0 20px;overflow-x:auto;white-space:pre}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.tile{background:#fff;color:#13201f;border-radius:12px;padding:14px 18px}
+.tile b{display:block;font:800 42px/1 var(--disp);color:var(--field)}
+.tile .k{font:700 15px var(--sans);text-transform:uppercase;letter-spacing:.05em;color:#b93d22}
+.tile p{margin:4px 0 0;font-size:16px;line-height:1.45}
+main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 40px}
+section{border-top:1px solid var(--rule);margin-top:34px;padding-top:22px}
+section:first-of-type{border-top:0;margin-top:10px}
+h2{font:800 clamp(24px,3vw,30px)/1.15 var(--disp);margin:0 0 10px;letter-spacing:-.01em}
+h2 .n{color:var(--coralt);margin-right:8px}
+h3{font:700 19px/1.3 var(--sans);margin:22px 0 6px}
+p{margin:8px 0}
+ul{margin:6px 0 10px;padding-left:22px}
+li{margin:3px 0}
+.m{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+code{font:.9em var(--mono);background:var(--panel);padding:1px 5px;border-radius:4px}
+.formula{font:18px/1.5 var(--mono);background:var(--sand);border-left:4px solid var(--coral);padding:8px 16px;margin:12px 0;overflow-x:auto;white-space:nowrap}
+.tw{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;font-size:15px;line-height:1.25}
+th,td{border:1px solid var(--rule);padding:3px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel);font-weight:700}
+td.r,th.r{text-align:right;font-family:var(--mono)}
+td.c{text-align:center}
+tr.sec td{background:var(--panel);font-weight:700}
+.bad{color:var(--coralt);font-weight:700}
+.good{color:var(--ok);font-weight:700}
+.bind{background:light-dark(#ffe7e0,#3b1f18)}
+.note{background:var(--panel);border-radius:10px;padding:10px 16px;margin:12px 0}
+.note p:first-child{margin-top:0}.note p:last-child{margin-bottom:0}
+.code{font:13.5px/1.45 var(--mono);background:#1E1E1E;color:#D4D4D4;border-radius:8px;padding:12px 16px;overflow-x:auto;white-space:pre}
+.code .h{color:#61AFEF;font-weight:600}.code .ok{color:#98C379}.code .w{color:#E5C07B}
+/* interactive boxes */
+.lab{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;align-items:center;background:var(--panel);border-radius:12px;padding:16px 18px;margin:14px 0}
+@media(max-width:720px){.lab{grid-template-columns:1fr}}
+.lab svg{width:100%;max-width:320px;height:auto;display:block;margin:0 auto}
+.node circle{fill:var(--bg);stroke:var(--field);stroke-width:2}
+.node text.v{font:600 15px var(--mono);fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.node text.e{font:12px var(--mono);fill:var(--mute);text-anchor:middle;dominant-baseline:central}
+.node.on circle{fill:var(--field);stroke:var(--field)}
+.node.on text.v{fill:#fff}
+.node.on.wrap circle{fill:var(--coral);stroke:#c94a2f}
+.ringt{font:600 13px var(--sans);fill:var(--mute);text-anchor:middle}
+.ctl label{display:block;font-weight:700;margin:6px 0 2px}
+.ctl input[type=range]{width:100%}
+.out{font:15px/1.5 var(--mono);margin-top:8px}
+.calc{background:var(--panel);border-radius:12px;padding:14px 18px;margin:14px 0}
+.calc .row{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:end}
+.calc label{font-weight:700;font-size:15px;display:flex;flex-direction:column;gap:3px}
+.calc input,.calc select{font:16px var(--mono);padding:4px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);width:7.5em}
+.calc table{margin-top:12px}
+details{background:var(--sand);border-radius:8px;padding:6px 14px;margin:6px 0 16px}
+summary{cursor:pointer;font-weight:700;color:var(--link)}
+.ex{margin-top:18px}
+.ex p.q{font-weight:700;margin-bottom:4px}
+.src{color:var(--mute);font-size:13px;margin-top:30px}
+</style>
+<meta name="description" content="Change the number of candidates and compare the score limit with the nonce budget.">
+</head>
+<body>
+<div style="padding:12px 5%;background:#321851;font:600 16px/1.6 system-ui"><a style="color:white" href="index.html">← STAR Toy</a> &nbsp; <a style="color:#ffdf8a" href="index.html#guides">Reading list</a> &nbsp; <a style="color:white" href="star-tutorial.html">Next lesson →</a></div>
+
+<header class="hero"><div class="in">
+<p class="eyebrow">STAR toy · params check · toy-2039</p>
+<h1>Two budgets, one number: q</h1>
+<p class="lede">The old <code style="background:#06363a;color:#e6f4f3">params check</code> ended with one dense line:</p>
+<div class="term">$ ./star-toy params check 2039 1019 4
+capacity: 5M &lt; q allows at most 203 counted ballots; nonce budget 1018 distinct nonces.</div>
+<p class="lede">It states two separate limits. Both come from q&nbsp;=&nbsp;1019, the order of g, but for different reasons: one limits how much the election can <em>add</em>, the other how many times it can <em>encrypt</em>.</p>
+<div class="tiles" style="margin-top:16px">
+ <div class="tile"><span class="k">Score budget</span><b>203</b><p>counted ballots at most, because every candidate's total must stay below 1019 or it wraps around.</p></div>
+ <div class="tile"><span class="k">Nonce budget</span><b>1018</b><p>distinct nonces (1 to 1018) for the whole election. Every encrypted slot of every ballot attempt uses one.</p></div>
+</div>
+</div></header>
+
+<main>
+
+<section>
+<h2>The cast of symbols</h2>
+<p>Exponential ElGamal locks a score m like this:</p>
+<div class="formula">(a, b) = (g<sup>r</sup>, g<sup>m</sup> · h<sup>r</sup>) mod p</div>
+<div class="tw"><table>
+<tr><th>Symbol</th><th>In toy-2039</th><th>Meaning</th></tr>
+<tr><td class="m">p</td><td class="r">2039</td><td>the prime modulus: every result is a remainder after division by p</td></tr>
+<tr><td class="m">g</td><td class="r">4</td><td>the generator: the number whose powers encode scores</td></tr>
+<tr><td class="m">q</td><td class="r">1019</td><td>the order of g: the number of steps before the powers of g come back to 1 (4¹⁰¹⁹ mod 2039 = 1)</td></tr>
+<tr><td class="m">h</td><td class="r">—</td><td>the joint public key, itself a power of g</td></tr>
+<tr><td class="m">m</td><td class="r">0 … 5</td><td>the score (or a 0/1 comparison) being locked</td></tr>
+<tr><td class="m">r</td><td class="r">1 … 1018</td><td>the nonce: a fresh number used for this one encryption only</td></tr>
+<tr><td class="m">M</td><td class="r">—</td><td>the number of counted ballots</td></tr>
+</table></div>
+<p>The check behind the first line of output: p = 2039 and q = 1019 are prime, p − 1 = 2 · 1019, and 4¹⁰¹⁹ mod 2039 = 1, so g = 4 has order exactly q.</p>
+</section>
+
+<section id="score">
+<h2><span class="n">1</span>The score budget: at most 203 counted ballots</h2>
+
+<h3>Adding by multiplying</h3>
+<p>The score m is hidden in the exponent: it is stored as g<sup>m</sup>. Multiplying two encodings adds their exponents:</p>
+<div class="formula">4² · 4³ = 16 · 64 = 1024 = 4⁵ (mod 2039)</div>
+<p>The same works through the lock: multiplying two ciphertexts multiplies g<sup>m₁</sup> · g<sup>m₂</sup> = g<sup>m₁+m₂</sup> (and adds the nonces too). So the election can add every voter's score for a candidate without unlocking a single ballot. Each candidate gets one encrypted running total.</p>
+
+<h3>The clock with 1019 hours</h3>
+<p>Because g has order q = 1019, the powers of g repeat every 1019 steps. Exponents behave like hours on a clock with 1019 hours:</p>
+<div class="tw"><table>
+<tr><th class="r">Total</th><th class="r">Encoded value 4<sup>total</sup> mod 2039</th><th>Decodes as</th></tr>
+<tr><td class="r">0</td><td class="r">1</td><td class="good">0</td></tr>
+<tr><td class="r">1</td><td class="r">4</td><td class="good">1</td></tr>
+<tr><td class="r">2</td><td class="r">16</td><td class="good">2</td></tr>
+<tr><td class="r">3</td><td class="r">64</td><td class="good">3</td></tr>
+<tr><td class="r">5</td><td class="r">1024</td><td class="good">5</td></tr>
+<tr><td class="r">6</td><td class="r">18</td><td class="good">6</td></tr>
+<tr><td class="r">…</td><td class="r">…</td><td>…</td></tr>
+<tr><td class="r">1018</td><td class="r">510</td><td class="good">1018 (the last safe total)</td></tr>
+<tr><td class="r">1019</td><td class="r">1</td><td class="bad">0 — wraps around</td></tr>
+<tr><td class="r">1020</td><td class="r">4</td><td class="bad">1</td></tr>
+<tr><td class="r">1021</td><td class="r">16</td><td class="bad">2</td></tr>
+</table></div>
+<p>The decoder sees only the encoded value, so a total of 1019 and a total of 0 look identical. This is <b>modular wraparound</b>: the decoded answer is really <span class="m">total mod 1019</span>.</p>
+<ul>
+<li><b>Why totals 0 to 1018 are all different.</b> If g<sup>i</sup> = g<sup>j</sup> with 0 ≤ i &lt; j ≤ 1018, then g<sup>j − i</sup> = 1 with 0 &lt; j − i &lt; 1019. That contradicts “g has order 1019” (1019 is the <em>smallest</em> positive exponent giving 1). So inside 0 … 1018 every total has its own encoded value and decodes uniquely.</li>
+<li><b>Why 1019 looks like 0.</b> g<sup>1019</sup> = 1 = g⁰, and in general g<sup>t + 1019</sup> = g<sup>t</sup> · g<sup>1019</sup> = g<sup>t</sup>.</li>
+</ul>
+
+<h3>Try the clock on the tiny group (p = 23, q = 11, g = 4)</h3>
+<p>Lesson L-10 uses the same idea with only 11 hours. Move the slider: totals above 10 land on a value that already belongs to a smaller total.</p>
+<div class="lab">
+ <svg id="ring" viewBox="0 0 320 320" role="img" aria-label="The 11 powers of 4 modulo 23 arranged in a circle"></svg>
+ <div class="ctl">
+  <label for="tot">Total score: <span id="totv">13</span></label>
+  <input id="tot" type="range" min="0" max="22" value="13">
+  <div class="out" id="ringout"></div>
+  <p style="font-size:15px;color:var(--mute);margin-top:10px">Inner number: the encoded value 4<sup>k</sup> mod 23. Outer small number: the exponent k. Two voters give at most 2 × 5 = 10, the last safe total.</p>
+ </div>
+</div>
+
+<h3>The rule: 5M &lt; q</h3>
+<p>Each voter gives a candidate at most 5 points. With M counted ballots, the worst case is one candidate getting 5 from everyone, a total of 5M. Every possible total must fit on the clock without going round:</p>
+<div class="formula">5M ≤ q − 1 = 1018 &nbsp;⟹&nbsp; M ≤ ⌊1018 ÷ 5⌋ = 203</div>
+<div class="tw"><table>
+<tr><th class="r">Counted ballots M</th><th class="r">Largest possible total 5M</th><th>Safe?</th></tr>
+<tr><td class="r">10</td><td class="r">50</td><td class="good">yes</td></tr>
+<tr><td class="r">100</td><td class="r">500</td><td class="good">yes</td></tr>
+<tr><td class="r">200</td><td class="r">1000</td><td class="good">yes</td></tr>
+<tr><td class="r">203</td><td class="r">1015</td><td class="good">yes (3 hours to spare)</td></tr>
+<tr><td class="r">204</td><td class="r">1020</td><td class="bad">no: 1020 decodes as 1</td></tr>
+<tr><td class="r">300</td><td class="r">1500</td><td class="bad">no: 1500 decodes as 481</td></tr>
+</table></div>
+<ul>
+<li><b>204 unanimous fives.</b> Alice's real total is 204 × 5 = 1020 = 1019 + 1, so 4¹⁰²⁰ mod 2039 = 4 = 4¹ and she would be reported with <b>1 point</b>. No error, no crash: just a wrong answer that looks normal. That is why the toy refuses the election before counting.</li>
+<li><b>Why the worst case, not the real total?</b> The check runs before anything is decrypted, so nobody knows the real totals yet. It must guarantee that <em>any</em> possible total decodes correctly.</li>
+<li><b>Only counted ballots matter here.</b> A challenged ballot is opened, not added, so it never enters a total (see section 4).</li>
+<li><b>Pairwise totals are safe automatically.</b> A comparison slot holds 0 or 1, so its total is at most M; M &lt; 1019 already follows from 5M &lt; 1019.</li>
+</ul>
+</section>
+
+<section id="nonce">
+<h2><span class="n">2</span>The nonce budget: 1018 distinct nonces</h2>
+
+<h3>What the nonce does</h3>
+<p>In <span class="m">(a, b) = (g<sup>r</sup>, g<sup>m</sup> · h<sup>r</sup>)</span> the factor h<sup>r</sup> is a mask over g<sup>m</sup>. Without a fresh r, two voters who both gave 3 would produce identical ciphertexts, and anyone could spot equal votes. Lesson L-02 shows this: change only B's nonce and B's encrypted pair changes, while the score stays 3.</p>
+
+<h3>Why exactly 1018 choices</h3>
+<p>The toy requires <span class="m">1 ≤ r &lt; q</span> (FSD rule R-IN-02), so r ∈ {1, 2, …, 1018}: <b>q − 1 = 1018</b> values.</p>
+<ul>
+<li><b>r = 0 is banned:</b> the lock becomes (g⁰, g<sup>m</sup> · h⁰) = (1, g<sup>m</sup>). The mask is gone and, since m is only 0 … 5, anyone reads the score from a six-entry table.</li>
+<li><b>r ≥ q adds nothing new:</b> g<sup>r+1019</sup> = g<sup>r</sup> and h<sup>r+1019</sup> = h<sup>r</sup> (h is a power of g), so r and r + 1019 make the <em>identical</em> ciphertext. There are only 1019 different nonces, 0 … 1018, and 0 is out. (r = 1019 would even be r = 0 in disguise.)</li>
+</ul>
+
+<h3>Why each nonce only once</h3>
+<p>The toy also requires every nonce to be <b>distinct across the whole election fixture</b>. Here is what goes wrong if one nonce r locks two scores m₁ and m₂:</p>
+<div class="formula">(a, b₁) = (g<sup>r</sup>, g<sup>m₁</sup>h<sup>r</sup>) &nbsp;and&nbsp; (a, b₂) = (g<sup>r</sup>, g<sup>m₂</sup>h<sup>r</sup>) &nbsp;⟹&nbsp; b₁ · b₂⁻¹ = g<sup>m₁ − m₂</sup> (mod p)</div>
+<ul>
+<li>The masks h<sup>r</sup> cancel, so anyone can compute g<sup>m₁ − m₂</sup> without any key, and with scores 0 … 5 the difference (−5 … 5) is found from a tiny table.</li>
+<li>Know one score (a ballot you challenged, or your own) and you know the other.</li>
+<li>The reuse is even visible: both ciphertexts share the same first part a = g<sup>r</sup>.</li>
+</ul>
+<div class="note">
+<p><b>Why a list, not random picks?</b> Real systems draw r at random from a q of about 2²⁵⁶ values, where a repeat practically never happens. With only 1018 values, random picks would collide surprisingly fast: by the birthday paradox, 38 random nonces already have a 50% chance of a repeat (about four three-candidate pairwise ballots). So the toy writes every nonce into the fixture in advance (replayable, see L-02) and rejects the fixture if any nonce repeats or if the nonce space is too small, before the first lock.</p>
+</div>
+</section>
+
+<section id="slots">
+<h2><span class="n">3</span>One ballot spends many nonces</h2>
+<p>A nonce is spent per encrypted <b>slot</b>, not per ballot. Take three candidates and one voter who scores A = 5, B = 3, C = 1.</p>
+
+<div class="tw"><table>
+<tr class="sec"><td colspan="3">Scores mode: N slots, one per candidate</td></tr>
+<tr><th>Slot</th><th class="r">Value</th><th class="r">Nonce</th></tr>
+<tr><td>A</td><td class="r">5</td><td class="r">101</td></tr>
+<tr><td>B</td><td class="r">3</td><td class="r">102</td></tr>
+<tr><td>C</td><td class="r">1</td><td class="r">103</td></tr>
+<tr class="sec"><td colspan="3">Pairwise mode: the same 3 scores plus a comparison in each direction for each pair</td></tr>
+<tr><td>A</td><td class="r">5</td><td class="r">101</td></tr>
+<tr><td>B</td><td class="r">3</td><td class="r">102</td></tr>
+<tr><td>C</td><td class="r">1</td><td class="r">103</td></tr>
+<tr><td>A &gt; B</td><td class="r">1</td><td class="r">104</td></tr>
+<tr><td>B &gt; A</td><td class="r">0</td><td class="r">105</td></tr>
+<tr><td>A &gt; C</td><td class="r">1</td><td class="r">106</td></tr>
+<tr><td>C &gt; A</td><td class="r">0</td><td class="r">107</td></tr>
+<tr><td>B &gt; C</td><td class="r">1</td><td class="r">108</td></tr>
+<tr><td>C &gt; B</td><td class="r">0</td><td class="r">109</td></tr>
+</table></div>
+<ul>
+<li><b>Scores mode costs N nonces per ballot</b> (here 3). <b>Pairwise mode costs N²</b> (here 9): N scores plus 2 · N(N − 1)/2 comparisons, and N + N(N − 1) = N².</li>
+<li>The comparisons let the automatic runoff be added up encrypted too: the total of “A &gt; B” is the number of voters who preferred A to B.</li>
+<li><b>Zeros are encrypted too.</b> Every ballot must have the same shape; if the zeros were left out, the number of slots would leak the voter's preferences. A tie gives two zeros (A = B makes both “A &gt; B” and “B &gt; A” equal to 0).</li>
+</ul>
+<div class="formula">⌊1018 ÷ 9⌋ = 113 ballot attempts, with 1018 − 113 · 9 = 1 nonce left over</div>
+</section>
+
+<section id="both">
+<h2><span class="n">4</span>Both budgets together</h2>
+<p>An election must satisfy both limits, so the number of counted ballots is the <b>smaller</b> of the two. The shaded cell is the limit that bites (both shaded when they are equal). Here q = 1019 and every attempt is counted.</p>
+<div class="tw"><table>
+<tr><th class="r">Candidates N</th><th>Mode</th><th class="r">Nonces per attempt</th><th class="r">Nonce limit ⌊1018 ÷ slots⌋</th><th class="r">Left over</th><th class="r">Score limit ⌊1018 ÷ 5⌋</th><th class="r">Max counted</th></tr>
+<tr><td class="r">2</td><td>scores</td><td class="r">2</td><td class="r">509</td><td class="r">0</td><td class="r bind">203</td><td class="r">203</td></tr>
+<tr><td class="r">2</td><td>pairwise</td><td class="r">4</td><td class="r">254</td><td class="r">2</td><td class="r bind">203</td><td class="r">203</td></tr>
+<tr><td class="r">3</td><td>scores</td><td class="r">3</td><td class="r">339</td><td class="r">1</td><td class="r bind">203</td><td class="r">203</td></tr>
+<tr><td class="r">3</td><td>pairwise</td><td class="r">9</td><td class="r bind">113</td><td class="r">1</td><td class="r">203</td><td class="r">113</td></tr>
+<tr><td class="r">4</td><td>scores</td><td class="r">4</td><td class="r">254</td><td class="r">2</td><td class="r bind">203</td><td class="r">203</td></tr>
+<tr><td class="r">4</td><td>pairwise</td><td class="r">16</td><td class="r bind">63</td><td class="r">10</td><td class="r">203</td><td class="r">63</td></tr>
+<tr><td class="r">5</td><td>scores</td><td class="r">5</td><td class="r bind">203</td><td class="r">3</td><td class="r bind">203</td><td class="r">203</td></tr>
+<tr><td class="r">5</td><td>pairwise</td><td class="r">25</td><td class="r bind">40</td><td class="r">18</td><td class="r">203</td><td class="r">40</td></tr>
+</table></div>
+<ul>
+<li><b>Scores mode</b> with up to 5 candidates is limited by the score budget; at 5 candidates the two limits meet at 203. From 6 candidates on, the nonces run out first: ⌊1018 ÷ 6⌋ = 169.</li>
+<li><b>Pairwise mode</b> from 3 candidates on is limited by nonces, and it shrinks fast because the cost grows as N².</li>
+</ul>
+
+<h3 id="calculator">Budget calculator</h3>
+<p>The simulator supports 2–5 candidates. Other counts here illustrate the formula. This calculator assumes a valid group of order q.</p>
+<div class="calc">
+ <div class="row">
+  <label>q (order of g)<input id="cq" type="number" min="2" value="1019"></label>
+  <label>Candidates N<input id="cn" type="number" min="1" max="20" value="3"></label>
+  <label>Mode<select id="cm"><option value="pairwise">pairwise</option><option value="scores">scores</option></select></label>
+  <label>Challenged attempts<input id="cc" type="number" min="0" value="0"></label>
+ </div>
+ <div class="tw"><table id="ctab"></table></div>
+ <p id="cnote" style="margin-bottom:0"></p>
+</div>
+</section>
+
+<section id="challenge">
+<h2><span class="n">5</span>Challenged ballots spend nonces but add no points</h2>
+<p>The two budgets count different things. The score budget counts only ballots that are <em>added</em>; the nonce budget counts every ballot that was <em>encrypted</em>.</p>
+<div class="tw"><table>
+<tr><th>Ballot status</th><th class="c">Uses nonces?</th><th class="c">Adds to the totals?</th></tr>
+<tr><td>Cast and accepted</td><td class="c">yes</td><td class="c">yes</td></tr>
+<tr><td>Challenged (opened to check the device)</td><td class="c">yes</td><td class="c">no</td></tr>
+<tr><td>Rejected after encryption</td><td class="c">yes</td><td class="c">no</td></tr>
+<tr><td>Replacement, cast and accepted</td><td class="c">yes</td><td class="c">yes</td></tr>
+</table></div>
+<p>Example, three candidates in pairwise mode (9 nonces per attempt):</p>
+<div class="tw"><table>
+<tr><td>Counted ballots</td><td class="r">100</td><td class="r">900 nonces</td></tr>
+<tr><td>Challenged ballots</td><td class="r">13</td><td class="r">117 nonces</td></tr>
+<tr><td>Total attempts</td><td class="r">113</td><td class="r">1017 nonces</td></tr>
+<tr><td>Left over</td><td class="r">—</td><td class="r bad">1 nonce: not enough for another ballot</td></tr>
+</table></div>
+<p>The score budget is nowhere near its limit (100 ≤ 203), yet the election is full.</p>
+</section>
+
+<section id="output">
+<h2><span class="n">6</span>What params check prints now</h2>
+<p>After this question, Codex rewrote the message to teach both limits (PR 14, “Teach ballot capacity with worked examples in params check”, and PR 15 for the wording of the leftover line; both merged into main on 13 Dec 2026):</p>
+<div class="code"><span class="h">GROUP PARAMETERS — PASS</span>
+  p = 2039  (prime modulus)
+  q = 1019  (prime order, the number of steps before powers repeat)
+  g = 4  (generator)
+  p − 1 = 2 × 1019 and 4^1019 mod 2039 = 1.
+
+<span class="h">1. SCORE LIMIT — counted ballots</span>
+  Each voter can give one candidate up to 5 points.
+  Totals 0 through 1018 are distinct. A total of 1019 looks like 0.
+  With M counted ballots, require 5M &lt; 1019. Maximum M = 203.
+  203 × 5 = 1015  <span class="ok">OK</span>
+  204 × 5 = 1020  <span class="w">WRAPS to 1</span>
+
+<span class="h">2. NONCE LIMIT — all ballot attempts</span>
+  The toy uses each nonce from 1 to 1018 at most once.
+  Each encrypted score or comparison uses one nonce, even for zero.
+  With 3 candidates, pairwise mode uses 3 scores + 6 comparisons = 9.
+  1018 ÷ 9 gives 113 complete attempts with 1 left over.
+  Challenged ballots use nonces but add no points.
+
+  Candidates  Mode       Nonces/attempt  Max attempts  Max counted
+           2  scores                 2           509          203
+           2  pairwise               4           254          203
+           3  scores                 3           339          203
+           3  pairwise               9           113          113
+           4  scores                 4           254          203
+           4  pairwise              16            63           63
+           5  scores                 5           203          203
+           5  pairwise              25            40           40
+  Max counted uses the smaller limit, assuming every attempt counts.
+
+<span class="h">LEARN MORE</span>
+  L-02  Nonces      https://github.com/masiarek/star-toy/blob/main/LESSONS.md#l-02
+  L-10  Wraparound  https://github.com/masiarek/star-toy/blob/main/LESSONS.md#l-10</div>
+<p>Try the other groups the tests use:</p>
+<div class="code">./star-toy params check 23 11 4         <span style="color:#8B949E"># q = 11: 2 counted ballots, 10 nonces</span>
+./star-toy params check 59183 127 32616 <span style="color:#8B949E"># q = 127: 25 counted ballots, 126 nonces</span></div>
+</section>
+
+<section id="exercises">
+<h2><span class="n">7</span>Exercises</h2>
+
+<div class="ex">
+<p class="q">1. Tiny group p = 23, q = 11, g = 4. How many ballots can be counted, how many nonces are there, and what does a third voter break?</p>
+<details><summary>Solution</summary>
+<p>Score limit: 5M ≤ 10, so M ≤ ⌊10 ÷ 5⌋ = <b>2</b>. Nonces: r ∈ {1, …, 10}, so <b>10</b>. Three fives total 15 = 11 + 4, and 4¹⁵ mod 23 = 4⁴ mod 23 = 3, so the total decodes as <b>4</b> instead of 15.</p>
+</details>
+</div>
+
+<div class="ex">
+<p class="q">2. Same tiny group, three candidates, pairwise mode. Can the class cast two ballots?</p>
+<details><summary>Solution</summary>
+<p>No. Each attempt needs 3² = 9 nonces, two need 18, and there are only 10. One ballot fits, with 1 nonce left over. Their scores would fit (2 × 5 = 10 ≤ 10), which is exactly the FSD's point: the nonce budget is a separate limit.</p>
+</details>
+</div>
+
+<div class="ex">
+<p class="q">3. toy-2039, four candidates, pairwise mode. 50 ballots have been counted. How many challenges can there still be in total?</p>
+<details><summary>Solution</summary>
+<p>Attempts allowed: ⌊1018 ÷ 16⌋ = 63, so 63 − 50 = <b>13</b> challenges. Nonces used: 63 × 16 = 1008, with 10 left over (too few for a 16-slot ballot).</p>
+</details>
+</div>
+
+<div class="ex">
+<p class="q">4. Group (p, q, g) = (59183, 127, 32616), three candidates, pairwise mode. What is the maximum number of counted ballots?</p>
+<details><summary>Solution</summary>
+<p>Score limit ⌊126 ÷ 5⌋ = 25. Nonce limit ⌊126 ÷ 9⌋ = 14. The smaller one wins: <b>14</b>.</p>
+</details>
+</div>
+
+<div class="ex">
+<p class="q">5. Why is r = 1019 not allowed in toy-2039?</p>
+<details><summary>Solution</summary>
+<p>g¹⁰¹⁹ = 1 and h¹⁰¹⁹ = 1, so the lock is (1, g<sup>m</sup>): exactly the unmasked r = 0 case. Every r is really r mod 1019.</p>
+</details>
+</div>
+
+<div class="ex">
+<p class="q">6. A faulty device locked A's and B's scores with the same nonce. You compute b<sub>A</sub> · b<sub>B</sub>⁻¹ mod p and get g³. The voter tells you B got 1. What did A get?</p>
+<details><summary>Solution</summary>
+<p>b<sub>A</sub> · b<sub>B</sub>⁻¹ = g<sup>m<sub>A</sub> − m<sub>B</sub></sup> = g³, so m<sub>A</sub> − m<sub>B</sub> = 3 and m<sub>A</sub> = 1 + 3 = <b>4</b>. No key was needed.</p>
+</details>
+</div>
+</section>
+
+<section id="takeaway">
+<h2>The takeaway</h2>
+<ul>
+<li><b>Score budget:</b> how much the election can <em>add</em>. Every candidate total must stay at most q − 1, so 5 × counted ≤ 1018 → 203 counted ballots.</li>
+<li><b>Nonce budget:</b> how many separate <em>encryptions</em> the election can make under the toy's no-repeat rule: slots × attempts ≤ 1018, counting challenged and rejected attempts too.</li>
+<li>Both come from q. Real systems use a q of about 256 bits, so neither wall is ever reached. The toy picks small numbers on purpose, so you can actually walk into both walls and see what happens.</li>
+</ul>
+</section>
+
+<section id="more">
+<h2>Learn more</h2>
+<ul>
+<li>STAR toy lessons: <a href="https://github.com/masiarek/star-toy/blob/main/LESSONS.md#l-02">L-02 · A fresh number for each score</a> (nonces) and <a href="https://github.com/masiarek/star-toy/blob/main/LESSONS.md#l-10">L-10 · Why can 11 look like zero?</a> (wraparound)</li>
+<li><a href="https://github.com/masiarek/star-toy/blob/main/FSD.md">FSD.md</a>: R-IN-02 (nonce rules and the separate nonce budget) and R-BAL-01 (N² slots in pairwise mode); <a href="https://masiarek.github.io/star-toy/">STAR toy website</a></li>
+<li>Hoffstein, Pipher, Silverman, <i>An Introduction to Mathematical Cryptography</i>, 2nd ed.: Chapter 2, §2.4 The Elgamal Public Key Cryptosystem; §2.5 An Overview of the Theory of Groups, for the order of an element; §2.7 A Collision Algorithm for the DLP, Shanks's babystep–giantstep, how to decode totals far too big for a table</li>
+<li>Wikipedia: <a href="https://en.wikipedia.org/wiki/ElGamal_encryption">ElGamal encryption</a> · <a href="https://en.wikipedia.org/wiki/Order_(group_theory)">Order (group theory)</a> · <a href="https://en.wikipedia.org/wiki/Birthday_problem">Birthday problem</a> · <a href="https://en.wikipedia.org/wiki/Cryptographic_nonce">Cryptographic nonce</a></li>
+</ul>
+<p class="src">Compare with <code>./star-toy params check 2039 1019 4</code>.</p>
+</section>
+
+</main>
+
+<script>
+// ---- the 11-hour clock for p = 23, q = 11, g = 4 ----
+(function(){
+  const p=23,q=11,g=4,cx=160,cy=160,R=112,ns='http://www.w3.org/2000/svg';
+  const svg=document.getElementById('ring');
+  const pow=(b,e,m)=>{let r=1;b%=m;while(e>0){if(e&1)r=r*b%m;b=b*b%m;e>>=1}return r};
+  const t=document.createElementNS(ns,'text');t.setAttribute('x',cx);t.setAttribute('y',cy-6);t.setAttribute('class','ringt');t.textContent='powers of 4';svg.appendChild(t);
+  const t2=document.createElementNS(ns,'text');t2.setAttribute('x',cx);t2.setAttribute('y',cy+14);t2.setAttribute('class','ringt');t2.textContent='mod 23';svg.appendChild(t2);
+  const nodes=[];
+  for(let k=0;k<q;k++){
+    const a=-Math.PI/2+k*2*Math.PI/q, x=cx+R*Math.cos(a), y=cy+R*Math.sin(a);
+    const gr=document.createElementNS(ns,'g');gr.setAttribute('class','node');
+    const c=document.createElementNS(ns,'circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',20);
+    const v=document.createElementNS(ns,'text');v.setAttribute('x',x);v.setAttribute('y',y);v.setAttribute('class','v');v.textContent=pow(g,k,p);
+    const e=document.createElementNS(ns,'text');e.setAttribute('x',cx+(R+34)*Math.cos(a));e.setAttribute('y',cy+(R+34)*Math.sin(a));e.setAttribute('class','e');e.textContent='k='+k;
+    gr.append(c,v,e);svg.appendChild(gr);nodes.push(gr);
+  }
+  const s=document.getElementById('tot'),sv=document.getElementById('totv'),out=document.getElementById('ringout');
+  function upd(){
+    const T=+s.value,k=T%q,val=pow(g,T,p);sv.textContent=T;
+    nodes.forEach((n,i)=>{n.classList.toggle('on',i===k);n.classList.toggle('wrap',i===k&&T>=q)});
+    out.innerHTML='4<sup>'+T+'</sup> mod 23 = <b>'+val+'</b><br>'+(T<q
+      ? '<span class="good">decodes as '+T+' — correct</span>'
+      : '<span class="bad">same value as total '+k+', so it decodes as '+k+' (wrong by '+(T-k)+')</span>');
+  }
+  s.addEventListener('input',upd);upd();
+})();
+
+// ---- budget calculator ----
+(function(){
+  const $=id=>document.getElementById(id);
+  function upd(){
+    const [q,n,ch]=['cq','cn','cc'].map(id=>$(id).valueAsNumber),mode=$('cm').value;
+    if(![q,n,ch].every(Number.isSafeInteger)||q<2||n<1||n>20||ch<0){
+      $('ctab').replaceChildren();
+      $('cnote').textContent='Enter whole numbers with q at least 2, 1–20 candidates and zero or more challenges.';
+      return;
+    }
+    const slots=mode==='pairwise'?n*n:n, budget=q-1;
+    const scoreLim=Math.floor(budget/5), attempts=Math.floor(budget/slots), left=budget-attempts*slots;
+    const nonceCounted=Math.max(0,attempts-ch), maxC=Math.min(scoreLim,nonceCounted);
+    const sb=scoreLim<nonceCounted, nb=nonceCounted<scoreLim;
+    const slotTxt=mode==='pairwise'?n+' scores + '+(n*(n-1))+' comparisons = '+slots:n+' scores = '+slots;
+    $('ctab').innerHTML=
+      '<tr><td>Nonce budget q − 1</td><td class="r">'+budget+'</td></tr>'+
+      '<tr><td>Nonces per attempt</td><td class="r">'+slotTxt+'</td></tr>'+
+      '<tr><td>Attempts the nonces allow ⌊'+budget+' ÷ '+slots+'⌋</td><td class="r">'+attempts+' (left over '+left+')</td></tr>'+
+      '<tr><td>Minus challenged attempts</td><td class="r'+(nb||!sb?' bind':'')+'">'+(ch>attempts?'Over budget':attempts+' − '+ch+' = '+nonceCounted)+'</td></tr>'+
+      '<tr><td>Score limit ⌊'+budget+' ÷ 5⌋</td><td class="r'+(sb||!nb?' bind':'')+'">'+scoreLim+'</td></tr>'+
+      '<tr><td><b>Max counted ballots</b></td><td class="r"><b>'+maxC+'</b></td></tr>';
+    $('cnote').innerHTML = ch>attempts
+      ? '<span class="bad">There are not even enough nonces for '+ch+' challenged attempts.</span>'
+      : sb ? 'The <b>score budget</b> bites first: more counted ballots could wrap a candidate total past '+budget+'.'
+      : nb ? 'The <b>nonce budget</b> bites first: the nonces run out before the totals could wrap.'
+      : 'Both budgets allow exactly the same number.';
+  }
+  ['cq','cn','cm','cc'].forEach(id=>$(id).addEventListener('input',upd));upd();
+})();
+</script>
+</body>
+</html>

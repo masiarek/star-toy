@@ -9,6 +9,15 @@ The first four lessons use only two numbers. No terminal or knowledge of electio
 
 [Follow the encrypted bulletin calculations](https://masiarek.github.io/star-toy/wrap-around.html#bulletin) · [Try five exercises](https://masiarek.github.io/star-toy/wrap-around.html#bulletin-exercises) · [Python example](https://masiarek.github.io/star-toy/wrap-around.html#bulletin-python)
 
+### Companion guides
+
+- [Division and remainders](https://masiarek.github.io/star-toy/division.html) — Start with −3 mod 12 and learn why different numbers can share a remainder.
+- [Stepping stones to cryptography](https://masiarek.github.io/star-toy/stepping-stones.html) — Follow six short topics with a pocket calculator and self-checks.
+- [How many ballots fit?](https://masiarek.github.io/star-toy/capacity-limits.html) — Change the number of candidates and compare the score limit with the nonce budget.
+- [Count an encrypted STAR election](https://masiarek.github.io/star-toy/star-tutorial.html) — Change ballots and see which totals the trustees open.
+
+### Getting started
+
 This is a small, safe playground for one big idea: **counting votes without opening anyone's ballot.**
 You don't need any cryptography or programming background.
 If you can add, multiply and divide with a remainder, you can follow every step.

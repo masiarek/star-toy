@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8"><title>Division algorithm and congruence mod n</title>
+<style>
+body{max-width:1100px;margin:0 auto;padding:24px 20px 48px;font:15px/1.45 Arial,Helvetica,sans-serif;color:#111;background:#fff}
+h1{font-size:28px;line-height:1.15;margin:0 0 12px}
+h2{font-size:22px;line-height:1.2;color:#1a3a9c;margin:32px 0 8px}
+h3{font-size:17px;line-height:1.2;margin:22px 0 6px}
+p{margin:0 0 9px}
+ul{margin:0 0 10px;padding-left:22px}
+li{margin:0 0 4px}
+table{font-size:14px;line-height:1.3}
+td{vertical-align:top}
+a{color:#1a56c4}
+body{overflow-wrap:anywhere}table{display:block;overflow-x:auto}td{min-width:7em}td:only-child{width:100vw}</style><meta name="description" content="Start with −3 mod 12 and learn why different numbers can share a remainder.">
+</head>
+<body style="font-family:Arial,sans-serif;font-size:11pt">
+<div style="padding:12px 5%;background:#321851;font:600 16px/1.6 system-ui"><a style="color:white" href="index.html">← STAR Toy</a> &nbsp; <a style="color:#ffdf8a" href="index.html#guides">Reading list</a> &nbsp; <a style="color:white" href="stepping-stones.html">Next lesson →</a></div>
+
+<h1>The division algorithm and congruence mod <i>n</i></h1>
+<p>Every integer splits into whole groups of <i>n</i> plus a leftover (the division algorithm). Two integers are congruent mod <i>n</i> when their leftovers agree (congruence). This lesson covers both: statements, proofs, worked examples, tips, common mistakes, exercises with solutions, programming behaviour, book chapters with page numbers, and videos.</p>
+<p><a href="explorer.html">Open the dial</a> and select Step round. Try moving backwards three hours on a 12-hour clock.</p>
+
+<h2>Part 1. The division algorithm</h2>
+<p>Also called the division theorem, Euclidean division or the quotient–remainder theorem. Despite the name it is a theorem, not a procedure: it says the quotient and remainder exist and are unique.</p>
+<table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;background:#fff4b8;padding:6px 10px">
+<p><b>Theorem.</b> For any integer <i>a</i> and any integer <i>n</i> &gt; 0 there are unique integers <i>q</i> and <i>r</i> with</p>
+<p style="font-size:13pt"><i>a</i> = <i>qn</i> + <i>r</i> and 0 ≤ <i>r</i> &lt; <i>n</i>.</p>
+</td></tr></table>
+<p></p>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><i>a</i></td><td style="border:1px solid #999;padding:2px 6px">dividend: any integer, positive, negative or zero</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><i>n</i></td><td style="border:1px solid #999;padding:2px 6px">divisor (later called the modulus): a positive integer</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><i>q</i> = ⌊<i>a</i>/<i>n</i>⌋</td><td style="border:1px solid #999;padding:2px 6px">quotient: the number of whole groups; always the floor, so ⌊−3.4⌋ = −4</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><i>r</i> = <i>a</i> − <i>n</i>⌊<i>a</i>/<i>n</i>⌋</td><td style="border:1px solid #999;padding:2px 6px">remainder: never negative, always smaller than <i>n</i>; written <i>a</i> mod <i>n</i></td></tr>
+</table>
+
+<h3>Why it is true</h3>
+<p><b>Existence.</b> Look at the set S = {<i>a</i> − <i>kn</i> : <i>k</i> an integer, <i>a</i> − <i>kn</i> ≥ 0}. It is not empty (take <i>k</i> very negative), so by the well-ordering principle it has a smallest element. Call it <i>r</i> = <i>a</i> − <i>qn</i>. Then <i>r</i> ≥ 0. If <i>r</i> ≥ <i>n</i>, then <i>r</i> − <i>n</i> = <i>a</i> − (<i>q</i> + 1)<i>n</i> would be a smaller element of S, which is impossible. So 0 ≤ <i>r</i> &lt; <i>n</i>.</p>
+<p><b>Uniqueness.</b> Suppose <i>qn</i> + <i>r</i> = <i>q′n</i> + <i>r′</i> with both remainders in [0, <i>n</i>). Then <i>r</i> − <i>r′</i> = (<i>q′</i> − <i>q</i>)<i>n</i> is a multiple of <i>n</i>. But |<i>r</i> − <i>r′</i>| &lt; <i>n</i>, and the only multiple of <i>n</i> that small is 0. So <i>r</i> = <i>r′</i>, and then <i>q</i> = <i>q′</i>.</p>
+<p>The rule 0 ≤ <i>r</i> &lt; <i>n</i> is what makes the answer unique: 23 = 5·4 + 3 also equals 5·3 + 8 and 5·5 − 2, but only the first has a legal remainder.</p>
+
+<h3>What it gives you</h3>
+<ul>
+<li><b>Every integer has one of <i>n</i> forms.</b> With <i>n</i> = 2: 2<i>k</i> or 2<i>k</i> + 1. With <i>n</i> = 3: 3<i>k</i>, 3<i>k</i> + 1 or 3<i>k</i> + 2. That turns "prove it for all integers" into a few cases.</li>
+<li><b>The remainder is a function:</b> <i>a</i> mod <i>n</i>. Its partner <i>a</i> div <i>n</i> is the quotient.</li>
+<li><b>For a negative divisor</b> the rule becomes 0 ≤ <i>r</i> &lt; |<i>n</i>|: 17 = (−5)(−3) + 2.</li>
+<li><b>It powers the Euclidean algorithm</b> for gcds, number bases, check digits and everything mod <i>n</i>.</li>
+</ul>
+
+<h3>Worked examples</h3>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>2026 ÷ 7</b></td><td style="border:1px solid #999;padding:2px 6px">7 · 289 = 2023 and 2026 − 2023 = 3. So 2026 = 7 · 289 + 3, with <i>q</i> = 289, <i>r</i> = 3.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>−2026 ÷ 7</b><br>negative dividend</td><td style="border:1px solid #999;padding:2px 6px">Not 7 · (−289) − 3, because −3 is not a legal remainder. Step down one more multiple: −2026 = 7 · (−290) + 4. Shortcut: <i>r</i> = 7 − 3 = 4 and <i>q</i> = −289 − 1.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>5 ÷ 9</b><br>dividend smaller than divisor</td><td style="border:1px solid #999;padding:2px 6px">5 = 9 · 0 + 5. When 0 ≤ <i>a</i> &lt; <i>n</i>, <i>a</i> is its own remainder.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>A clock</b><br>100 hours after 09:00</td><td style="border:1px solid #999;padding:2px 6px">9 + 100 = 109 = 24 · 4 + 13. Four days later, at 13:00.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>A calendar</b><br>1000 days after Monday 7 Dec 2026</td><td style="border:1px solid #999;padding:2px 6px">1000 = 7 · 142 + 6. 142 whole weeks change nothing, so count 6 days on from Monday: a Sunday.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Proof by cases</b><br>every square is 4<i>k</i> or 4<i>k</i> + 1</td><td style="border:1px solid #999;padding:2px 6px">Divide by 2: <i>a</i> is 2<i>m</i> or 2<i>m</i> + 1. Then (2<i>m</i>)² = 4<i>m</i>² and (2<i>m</i> + 1)² = 4(<i>m</i>² + <i>m</i>) + 1. So a square never leaves remainder 2 or 3 on division by 4.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>3 divides <i>n</i>(<i>n</i>+1)(<i>n</i>+2)</b></td><td style="border:1px solid #999;padding:2px 6px">Write <i>n</i> = 3<i>k</i>, 3<i>k</i> + 1 or 3<i>k</i> + 2. In each case one of the three factors is a multiple of 3: <i>n</i>, <i>n</i> + 2 or <i>n</i> + 1.</td></tr>
+</table>
+
+<h3>Tips and tricks</h3>
+<ul>
+<li>Two checks catch every slip: <i>qn</i> + <i>r</i> = <i>a</i> and 0 ≤ <i>r</i> &lt; <i>n</i>.</li>
+<li><b>Negative dividend:</b> divide |<i>a</i>| to get <i>q</i>, <i>r</i>. If <i>r</i> = 0 the answer is (−<i>q</i>, 0). Otherwise it is (−<i>q</i> − 1, <i>n</i> − <i>r</i>).</li>
+<li>On a calculator, <i>q</i> is the floor of <i>a</i> ÷ <i>n</i>, never the rounded or truncated value: −17 ÷ 5 = −3.4 gives <i>q</i> = −4.</li>
+<li>Free remainders: mod 10 is the last digit, mod 100 the last two digits, mod 2ᵏ the last <i>k</i> bits.</li>
+<li>For proofs about all integers, pick <i>n</i> = 2, 3, 4 or 8 and check each remainder.</li>
+</ul>
+
+<h3>Common mistakes</h3>
+<ul>
+<li>A negative remainder: −17 = 5 · (−3) − 2 breaks 0 ≤ <i>r</i>.</li>
+<li>A remainder that is too big: 23 = 5 · 3 + 8 breaks <i>r</i> &lt; <i>n</i>.</li>
+<li>Mixing up the names: <i>a</i> div <i>n</i> = <i>q</i>, <i>a</i> mod <i>n</i> = <i>r</i>.</li>
+<li>Forgetting <i>n</i> ≠ 0. Division by 0 has no quotient or remainder.</li>
+<li>Trusting % in C, Java, JavaScript or Rust for negative numbers (see Part 3).</li>
+</ul>
+
+<h3>Exercises: division algorithm</h3>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>A1</b></td><td style="border:1px solid #999;padding:2px 6px">Find <i>q</i> and <i>r</i>: (a) 389 ÷ 12, (b) −389 ÷ 12, (c) 12 ÷ 389, (d) 0 ÷ 7, (e) −1 ÷ 7, (f) 1001 ÷ 13.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">(a) 389 = 12 · 32 + 5. (b) −389 = 12 · (−33) + 7. (c) 12 = 389 · 0 + 12. (d) 0 = 7 · 0 + 0. (e) −1 = 7 · (−1) + 6. (f) 1001 = 13 · 77 + 0, so 13 divides 1001.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>A2</b></td><td style="border:1px solid #999;padding:2px 6px">A 24-hour clock shows 10:00. What does it show 1000 hours later?</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">10 + 1000 = 1010 = 24 · 42 + 2. It shows 02:00 (42 days later).</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>A3</b></td><td style="border:1px solid #999;padding:2px 6px">7 December 2026 is a Monday. What weekday is 7 December 2027 (365 days later)? And 500 days later?</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">365 = 7 · 52 + 1, so one day on: Tuesday. 500 = 7 · 71 + 3, so three days on: Thursday.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>A4</b></td><td style="border:1px solid #999;padding:2px 6px">If <i>a</i> = 7<i>q</i> + 5, what remainder does 3<i>a</i> + 4 leave on division by 7?</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">3<i>a</i> + 4 = 21<i>q</i> + 19 = 7(3<i>q</i> + 2) + 5. Remainder 5.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>A5</b></td><td style="border:1px solid #999;padding:2px 6px">Prove that every odd square leaves remainder 1 on division by 8.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">An odd number is 2<i>k</i> + 1, so its square is 4<i>k</i>(<i>k</i> + 1) + 1. One of <i>k</i>, <i>k</i> + 1 is even, so <i>k</i>(<i>k</i> + 1) = 2<i>m</i> and the square is 8<i>m</i> + 1.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>A6</b></td><td style="border:1px solid #999;padding:2px 6px">Prove that 6 divides <i>a</i>³ − <i>a</i> for every integer <i>a</i>.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px"><i>a</i>³ − <i>a</i> = (<i>a</i> − 1)<i>a</i>(<i>a</i> + 1), three consecutive integers. One of them is even, and one is a multiple of 3 (write <i>a</i> = 3<i>k</i>, 3<i>k</i> + 1 or 3<i>k</i> + 2). Since 2 and 3 share no factor, 6 divides the product.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>A7</b></td><td style="border:1px solid #999;padding:2px 6px">If <i>a</i> and <i>b</i> leave remainders <i>r</i> and <i>s</i> on division by <i>n</i>, what remainder does <i>a</i> + <i>b</i> leave?</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px"><i>a</i> + <i>b</i> = (<i>q</i> + <i>q′</i>)<i>n</i> + (<i>r</i> + <i>s</i>) with 0 ≤ <i>r</i> + <i>s</i> &lt; 2<i>n</i>. The remainder is <i>r</i> + <i>s</i> if that is below <i>n</i>, otherwise <i>r</i> + <i>s</i> − <i>n</i>.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>A8</b></td><td style="border:1px solid #999;padding:2px 6px">What do these print? Python <span style="font-family:'Courier New'">print(-23 // 6, -23 % 6)</span>; Rust <span style="font-family:'Courier New'">println!("{} {}", -23 / 6, -23 % 6)</span>; Rust <span style="font-family:'Courier New'">(-23i32).rem_euclid(6)</span>.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">Python prints <span style="font-family:'Courier New'">-4 1</span> (−23 = 6 · (−4) + 1). Rust prints <span style="font-family:'Courier New'">-3 -5</span> (it rounds toward zero: 6 · (−3) − 5). rem_euclid returns 1.</td></tr>
+</table>
+
+<h2>Part 2. Congruence modulo <i>n</i></h2>
+<p>The language Gauss invented in 1801 for "same remainder". It lets you compute with remainders the way you compute with equations.</p>
+<table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;background:#fff4b8;padding:6px 10px">
+<p><b>Definition.</b> Let <i>n</i> be a positive integer. Integers <i>a</i> and <i>b</i> are congruent modulo <i>n</i>, written</p>
+<p style="font-size:13pt"><i>a</i> ≡ <i>b</i> (mod <i>n</i>),</p>
+<p>when <i>n</i> divides <i>a</i> − <i>b</i>.</p>
+</td></tr></table>
+
+<h3>Three ways to say the same thing</h3>
+<ul>
+<li><i>n</i> | (<i>a</i> − <i>b</i>): the difference is a multiple of <i>n</i> (best for proofs).</li>
+<li><i>a</i> = <i>b</i> + <i>kn</i> for some integer <i>k</i>: <i>a</i> is <i>b</i> plus whole groups of <i>n</i> (best for algebra).</li>
+<li><i>a</i> mod <i>n</i> = <i>b</i> mod <i>n</i>: the same remainder (best for small numbers).</li>
+</ul>
+
+<h3>Why "difference" and "same remainder" agree</h3>
+<p>Divide both: <i>a</i> = <i>q</i>₁<i>n</i> + <i>r</i>₁ and <i>b</i> = <i>q</i>₂<i>n</i> + <i>r</i>₂, with 0 ≤ <i>r</i>₁, <i>r</i>₂ &lt; <i>n</i>. Subtract: <i>a</i> − <i>b</i> = (<i>q</i>₁ − <i>q</i>₂)<i>n</i> + (<i>r</i>₁ − <i>r</i>₂). So <i>n</i> divides <i>a</i> − <i>b</i> exactly when it divides <i>r</i>₁ − <i>r</i>₂. Since |<i>r</i>₁ − <i>r</i>₂| &lt; <i>n</i>, that happens only when <i>r</i>₁ = <i>r</i>₂. This is where the division algorithm does its work.</p>
+
+<h3>Words and notation</h3>
+<ul>
+<li><b>"Congruent"</b> comes from Latin <i>congruere</i>, to come together or agree. A better memory hook than "similar": <i>a</i> and <i>b</i> agree once you only look at remainders. (In geometry, "similar" and "congruent" mean different things.)</li>
+<li>Gauss introduced the word and the sign ≡ in <i>Disquisitiones Arithmeticae</i>, Articles 1–2.</li>
+<li><b>Two uses of "mod".</b> 17 mod 5 = 2 is an operation that returns a number. 17 ≡ 12 (mod 5) is a statement, and the "(mod 5)" tags the whole statement. 17 ≡ 12 (mod 5) is true, yet 17 mod 5 ≠ 12.</li>
+<li><b>Residues.</b> Any <i>b</i> with <i>a</i> ≡ <i>b</i> is a residue of <i>a</i>. The least non-negative residue is the remainder <i>r</i>. The least absolute residue is the one closest to 0: 13 ≡ −2 (mod 5).</li>
+<li><b>Edge cases.</b> Mod 1 every pair of integers is congruent. <i>a</i> ≡ 0 (mod <i>n</i>) means exactly <i>n</i> | <i>a</i>.</li>
+</ul>
+
+<h3>Congruence is an equivalence relation</h3>
+<ul>
+<li><b>Reflexive:</b> <i>a</i> − <i>a</i> = 0 = 0 · <i>n</i>.</li>
+<li><b>Symmetric:</b> if <i>a</i> − <i>b</i> = <i>kn</i> then <i>b</i> − <i>a</i> = (−<i>k</i>)<i>n</i>.</li>
+<li><b>Transitive:</b> if <i>a</i> − <i>b</i> = <i>kn</i> and <i>b</i> − <i>c</i> = <i>ln</i> then <i>a</i> − <i>c</i> = (<i>k</i> + <i>l</i>)<i>n</i>.</li>
+</ul>
+<p>So the integers split into exactly <i>n</i> residue classes, one for each remainder. Mod 3:</p>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px">[0]</td><td style="border:1px solid #999;padding:2px 6px">…, −6, −3, 0, 3, 6, 9, …</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">[1]</td><td style="border:1px solid #999;padding:2px 6px">…, −5, −2, 1, 4, 7, 10, …</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">[2]</td><td style="border:1px solid #999;padding:2px 6px">…, −4, −1, 2, 5, 8, 11, …</td></tr>
+</table>
+
+<h3>Arithmetic works</h3>
+<p>If <i>a</i> ≡ <i>b</i> and <i>c</i> ≡ <i>d</i> (mod <i>n</i>), then:</p>
+<ul>
+<li><i>a</i> + <i>c</i> ≡ <i>b</i> + <i>d</i> and <i>a</i> − <i>c</i> ≡ <i>b</i> − <i>d</i>, because (<i>a</i> + <i>c</i>) − (<i>b</i> + <i>d</i>) = (<i>a</i> − <i>b</i>) + (<i>c</i> − <i>d</i>);</li>
+<li><i>ac</i> ≡ <i>bd</i>, because <i>ac</i> − <i>bd</i> = <i>a</i>(<i>c</i> − <i>d</i>) + <i>d</i>(<i>a</i> − <i>b</i>);</li>
+<li><i>a</i>ᵏ ≡ <i>b</i>ᵏ for every <i>k</i> ≥ 1 (apply the product rule <i>k</i> times);</li>
+<li>if <i>m</i> | <i>n</i>, then also <i>a</i> ≡ <i>b</i> (mod <i>m</i>).</li>
+</ul>
+<p><b>Division does not work in general.</b> 2 · 3 ≡ 2 · 8 (mod 10), but 3 ≢ 8 (mod 10). The correct rule: <i>ca</i> ≡ <i>cb</i> (mod <i>n</i>) gives <i>a</i> ≡ <i>b</i> (mod <i>n</i> / gcd(<i>c</i>, <i>n</i>)). Here that is 3 ≡ 8 (mod 5), which is true.</p>
+
+<h3>Worked examples</h3>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Is 38 ≡ 14 (mod 6)?</b></td><td style="border:1px solid #999;padding:2px 6px">38 − 14 = 24 = 6 · 4, so yes. Remainder check: both leave 2.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Is −7 ≡ 5 (mod 4)?</b></td><td style="border:1px solid #999;padding:2px 6px">−7 − 5 = −12 = 4 · (−3), so yes. Remainders: −7 = 4 · (−2) + 1 and 5 = 4 · 1 + 1.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Is 45 ≡ 17 (mod 9)?</b></td><td style="border:1px solid #999;padding:2px 6px">45 − 17 = 28 = 9 · 3 + 1, not a multiple of 9, so no: 45 ≢ 17 (mod 9).</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Why the digit-sum test for 9 works</b></td><td style="border:1px solid #999;padding:2px 6px">10 ≡ 1 (mod 9), so 10ᵏ ≡ 1, and 4731 = 4·10³ + 7·10² + 3·10 + 1 ≡ 4 + 7 + 3 + 1 = 15 ≡ 6 (mod 9).</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Last digit of 7²⁰²⁶</b></td><td style="border:1px solid #999;padding:2px 6px">Mod 10 the powers of 7 run 7, 9, 3, 1, so 7⁴ ≡ 1. Use the division algorithm on the exponent: 2026 = 4 · 506 + 2, so 7²⁰²⁶ = (7⁴)⁵⁰⁶ · 7² ≡ 1 · 49 ≡ 9. The last digit is 9.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Remainder of 2¹⁰⁰ ÷ 7</b></td><td style="border:1px solid #999;padding:2px 6px">2³ = 8 ≡ 1 (mod 7) and 100 = 3 · 33 + 1, so 2¹⁰⁰ = (2³)³³ · 2 ≡ 2.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Negative residues: 6⁹⁹ mod 7</b></td><td style="border:1px solid #999;padding:2px 6px">6 ≡ −1 (mod 7), so 6⁹⁹ ≡ (−1)⁹⁹ = −1 ≡ 6. Remainder 6, no big numbers.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Casting out nines</b><br>is 1234 × 5678 = 7006652?</td><td style="border:1px solid #999;padding:2px 6px">Digit sums mod 9: 1234 ≡ 10 ≡ 1, 5678 ≡ 26 ≡ 8, so the product ≡ 8. And 7006652 ≡ 26 ≡ 8. They agree, so the product passes the check. It is a check, not a proof: swapped digits slip through.</td></tr>
+</table>
+
+<h3>Tips and tricks</h3>
+<ul>
+<li><b>Reduce early and often.</b> Replace any number by anything congruent to it, at any step.</li>
+<li><b>Use negative residues:</b> 10 ≡ −1 (mod 11), 6 ≡ −1 (mod 7), 29 ≡ −1 (mod 30).</li>
+<li><b>Hunt for a power that is ±1</b>, then split the exponent with the division algorithm.</li>
+<li><b>Pick the right test:</b> subtract and divide in proofs, compare remainders with small numbers.</li>
+<li><b>Divisibility becomes algebra:</b> "<i>n</i> | <i>a</i>" is "<i>a</i> ≡ 0 (mod <i>n</i>)".</li>
+<li><b>Mod 11 test:</b> alternate the digit signs from the right, because 10 ≡ −1.</li>
+</ul>
+
+<h3>Common mistakes</h3>
+<ul>
+<li>Cancelling a factor that shares a divisor with <i>n</i>. Cancel <i>c</i> only when gcd(<i>c</i>, <i>n</i>) = 1.</li>
+<li><b>Reducing an exponent mod <i>n</i>.</b> 2¹⁰ mod 9 is not 2¹ = 2 (the exponent 10 reduced mod 9). Since 2⁶ ≡ 1 (mod 9), reduce the exponent mod 6: 2¹⁰ ≡ 2⁴ = 16 ≡ 7.</li>
+<li>Mixing the two uses of mod, as in "17 mod 5 ≡ 2" or "(19 + 26) (mod 7) = 3". Write (19 + 26) mod 7 = 3, or 19 + 26 ≡ 3 (mod 7).</li>
+<li>Comparing remainders taken with different moduli.</li>
+<li>Reading ≡ as =: 14 ≡ 2 (mod 12), yet 14 ≠ 2.</li>
+</ul>
+
+<h3>Exercises: congruence</h3>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>B1</b></td><td style="border:1px solid #999;padding:2px 6px">True or false: (a) 91 ≡ 0 (mod 7), (b) −3 ≡ 17 (mod 5), (c) 45 ≡ 17 (mod 9), (d) 1001 ≡ 1 (mod 10), (e) 65 ≡ 4 (mod 12), (f) −1 ≡ 99 (mod 10).</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">(a) True, 91 = 7 · 13. (b) True, difference −20. (c) False, difference 28. (d) True, difference 1000. (e) False, difference 61. (f) True, difference −100.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>B2</b></td><td style="border:1px solid #999;padding:2px 6px">Least non-negative residue of: 123 mod 7, −123 mod 7, 10⁶ mod 7, 2²⁰ mod 5.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">123 = 7 · 17 + 4, so 4. −123 = 7 · (−18) + 3, so 3. 10 ≡ 3 and 3⁶ = 729 = 7 · 104 + 1, so 1. 2⁴ = 16 ≡ 1 (mod 5), so 2²⁰ ≡ 1.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>B3</b></td><td style="border:1px solid #999;padding:2px 6px">List every <i>x</i> with −10 ≤ <i>x</i> ≤ 20 and <i>x</i> ≡ 4 (mod 6).</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px"><i>x</i> = 4 + 6<i>k</i>: −8, −2, 4, 10, 16.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>B4</b></td><td style="border:1px solid #999;padding:2px 6px">Find the last digit of 3²⁰²⁷.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">3⁴ = 81 ≡ 1 (mod 10) and 2027 = 4 · 506 + 3, so 3²⁰²⁷ ≡ 3³ = 27 ≡ 7. Last digit 7.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>B5</b></td><td style="border:1px solid #999;padding:2px 6px">Find the remainder of 5¹⁰⁰ ÷ 13.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">5² = 25 ≡ −1 (mod 13), so 5⁴ ≡ 1 and 5¹⁰⁰ = (5⁴)²⁵ ≡ 1. Remainder 1.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>B6</b></td><td style="border:1px solid #999;padding:2px 6px">Prove: if <i>a</i> ≡ <i>b</i> (mod <i>n</i>) then <i>a</i>² ≡ <i>b</i>² (mod <i>n</i>), using the definition only.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px"><i>a</i>² − <i>b</i>² = (<i>a</i> − <i>b</i>)(<i>a</i> + <i>b</i>). Since <i>n</i> divides <i>a</i> − <i>b</i>, it divides the product.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>B7</b></td><td style="border:1px solid #999;padding:2px 6px">Find the error: "4 · 5 ≡ 4 · 2 (mod 12), so 5 ≡ 2 (mod 12)."</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">The first congruence is true (20 − 8 = 12), but 4 cannot be cancelled because gcd(4, 12) = 4. The correct conclusion is 5 ≡ 2 (mod 12/4), that is, mod 3.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>B8</b></td><td style="border:1px solid #999;padding:2px 6px">Show that <i>n</i>² + 1 is never divisible by 7.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">The squares of 0, 1, …, 6 mod 7 are 0, 1, 4, 2, 2, 4, 1. So <i>n</i>² + 1 ≡ 1, 2, 3 or 5, never 0.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>B9</b></td><td style="border:1px solid #999;padding:2px 6px">Is 918 082 divisible by 11? Use 10 ≡ −1 (mod 11).</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">Alternating sum from the right: 2 − 8 + 0 − 8 + 1 − 9 = −22 ≡ 0. Yes: 918082 = 11 · 83462.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>B10</b></td><td style="border:1px solid #999;padding:2px 6px">Show that 2027 is not a sum of two squares.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">Squares are 0 or 1 mod 4, so a sum of two squares is 0, 1 or 2 mod 4. But 2027 = 4 · 506 + 3 ≡ 3 (mod 4).</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>B11</b></td><td style="border:1px solid #999;padding:2px 6px">A student reduces the exponent mod 9 (10 mod 9 = 1) and writes 2¹⁰ ≡ 2¹ = 2 (mod 9). What is wrong, and what is the right answer?</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">Exponents count factors and do not reduce mod <i>n</i>. The powers of 2 mod 9 repeat every 6 (2⁶ = 64 ≡ 1), so 2¹⁰ ≡ 2⁴ = 16 ≡ 7. Check: 1024 = 9 · 113 + 7.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>B12</b></td><td style="border:1px solid #999;padding:2px 6px">Prove that <i>a</i> ≡ <i>b</i> (mod <i>n</i>) implies gcd(<i>a</i>, <i>n</i>) = gcd(<i>b</i>, <i>n</i>).</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px"><i>a</i> = <i>b</i> + <i>kn</i>. Any common divisor of <i>b</i> and <i>n</i> divides <i>a</i>, and any common divisor of <i>a</i> and <i>n</i> divides <i>b</i> = <i>a</i> − <i>kn</i>. Same common divisors, so the same gcd.</td></tr>
+</table>
+
+<h2>Part 3. Remainders in code</h2>
+<p>Languages disagree only when a sign is negative. Euclidean division keeps 0 ≤ <i>r</i> &lt; |<i>n</i>|. Python's % takes the sign of the divisor. % in C (since C99), C++, Java, JavaScript and Rust takes the sign of the dividend. Results are shown as quotient, remainder.</p>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b><i>a</i>, <i>n</i></b></td><td style="border:1px solid #999;padding:2px 6px"><b>Math (Euclidean)</b></td><td style="border:1px solid #999;padding:2px 6px"><b>Python // and %</b></td><td style="border:1px solid #999;padding:2px 6px"><b>C, Java, JS, Rust / and %</b></td><td style="border:1px solid #999;padding:2px 6px"><b>Rust div_euclid, rem_euclid</b></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">17, 5</td><td style="border:1px solid #999;padding:2px 6px">3, 2</td><td style="border:1px solid #999;padding:2px 6px">3, 2</td><td style="border:1px solid #999;padding:2px 6px">3, 2</td><td style="border:1px solid #999;padding:2px 6px">3, 2</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">−17, 5</td><td style="border:1px solid #999;padding:2px 6px">−4, 3</td><td style="border:1px solid #999;padding:2px 6px">−4, 3</td><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">−3, −2</td><td style="border:1px solid #999;padding:2px 6px">−4, 3</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">17, −5</td><td style="border:1px solid #999;padding:2px 6px">−3, 2</td><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">−4, −3</td><td style="border:1px solid #999;padding:2px 6px">−3, 2</td><td style="border:1px solid #999;padding:2px 6px">−3, 2</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">−17, −5</td><td style="border:1px solid #999;padding:2px 6px">4, 3</td><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">3, −2</td><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">3, −2</td><td style="border:1px solid #999;padding:2px 6px">4, 3</td></tr>
+</table>
+<p></p>
+<p><b>Always get a remainder in 0 … <i>n</i> − 1 (for <i>n</i> &gt; 0):</b></p>
+<table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;background:#f3f3f3;padding:6px 10px;font-family:'Courier New',monospace;font-size:10pt">
+// Rust: built in<br>
+let r = a.rem_euclid(n);&nbsp;&nbsp;&nbsp;&nbsp;// (-17i32).rem_euclid(5) == 3<br>
+<br>
+# Python: % already does this when n &gt; 0<br>
+r = a % n&nbsp;&nbsp;&nbsp;&nbsp;# -17 % 5 == 3<br>
+<br>
+<pre style="white-space:pre-wrap">/* C, C++ or Java with signed int and n &gt; 0 */
+int r = a % n;
+if (r &lt; 0) r += n;
+
+// JavaScript with safe integers and n &gt; 0
+const rem = a % n;
+const slot = rem &lt; 0 ? rem + n : (rem || 0);</pre>
+/* Java also has Math.floorMod(a, n) */
+</td></tr></table>
+
+<h2>Books, chapters and pages</h2>
+<p>Page numbers can vary by edition. Look for the section titles.</p>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Book</b></td><td style="border:1px solid #999;padding:2px 6px"><b>Division algorithm</b></td><td style="border:1px solid #999;padding:2px 6px"><b>Congruence mod n</b></td></tr>
+<tr><td colspan="3" style="border:1px solid #999;background:#e8edff;padding:3px 6px"><b>Free to read online (pages checked)</b></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><a href="https://people.vcu.edu/~rhammack/BookOfProof/">Hammack, <i>Book of Proof</i></a>, 3rd ed.</td><td style="border:1px solid #999;padding:2px 6px">Fact 1.5, §1.9 Sets That Are Number Systems, p. 30; restated in §4.2, p. 117</td><td style="border:1px solid #999;padding:2px 6px">§5.2 Congruence of Integers, p. 131</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><a href="https://wstein.org/ent/">Stein, <i>Elementary Number Theory: Primes, Congruences, and Secrets</i></a> (2017 PDF)</td><td style="border:1px solid #999;padding:2px 6px">Algorithm 1.1.12, §1.1 Prime Factorization, p. 5</td><td style="border:1px solid #999;padding:2px 6px">§2.1 Congruences Modulo n, p. 22</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><a href="https://shoup.net/ntb/">Shoup, <i>A Computational Introduction to Number Theory and Algebra</i></a>, 2nd ed.</td><td style="border:1px solid #999;padding:2px 6px">Theorem 1.4, §1.1 Divisibility and primality, p. 3</td><td style="border:1px solid #999;padding:2px 6px">§2.2 Definitions and basic properties of congruences, p. 16</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><a href="https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/resources/mit6_042js15_textbook_pdf/">Lehman, Leighton &amp; Meyer, <i>Mathematics for Computer Science</i></a> (MIT, 2015)</td><td style="border:1px solid #999;padding:2px 6px">Theorem 8.1.4 Division Theorem, §8.1 Divisibility, p. 245</td><td style="border:1px solid #999;padding:2px 6px">§8.6 Modular Arithmetic, p. 263</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><a href="https://discrete.openmathbooks.org/">Levin, <i>Discrete Mathematics: An Open Introduction</i></a>, 3rd ed.</td><td style="border:1px solid #999;padding:2px 6px">§5.2 Introduction to Number Theory, p. 310</td><td style="border:1px solid #999;padding:2px 6px">§5.2, p. 312</td></tr>
+<tr><td colspan="3" style="border:1px solid #999;background:#e8edff;padding:3px 6px"><b>Further reading</b></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Rosen, <i>Elementary Number Theory and Its Applications</i>, 6th ed.</td><td style="border:1px solid #999;padding:2px 6px">Theorem 1.10 The Division Algorithm, §1.5 Divisibility, p. 37</td><td style="border:1px solid #999;padding:2px 6px">§4.1 Introduction to Congruences, p. 145; equivalence relation, Theorem 4.2, p. 147</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Pommersheim, Marks &amp; Flapan, <i>Number Theory: A Lively Introduction with Proofs, Applications, and Stories</i></td><td style="border:1px solid #999;padding:2px 6px">§3.5 The Division Theorem, p. 125; Theorem 3.5.1, p. 126</td><td style="border:1px solid #999;padding:2px 6px">§7.1 Congruence Modulo n, p. 241; definition p. 242</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Graham, Knuth &amp; Patashnik, <i>Concrete Mathematics</i>, 2nd ed.</td><td style="border:1px solid #999;padding:2px 6px">§3.4 'mod': The Binary Operation, p. 81</td><td style="border:1px solid #999;padding:2px 6px">§4.6 'mod': The Congruence Relation, p. 123</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Ireland &amp; Rosen, <i>A Classical Introduction to Modern Number Theory</i>, 2nd ed.</td><td style="border:1px solid #999;padding:2px 6px"></td><td style="border:1px solid #999;padding:2px 6px">Ch. 3 Congruence, §1, p. 28</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Coppel, <i>Number Theory: An Introduction to Mathematics</i>, 2nd ed.</td><td style="border:1px solid #999;padding:2px 6px">Ch. I §2 Integers and Rational Numbers, p. 14</td><td style="border:1px solid #999;padding:2px 6px">Ch. II §5 Congruences, p. 106</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Hoffstein, Pipher &amp; Silverman, <i>An Introduction to Mathematical Cryptography</i>, 2nd ed.</td><td style="border:1px solid #999;padding:2px 6px">§1.2 Divisibility and Greatest Common Divisors</td><td style="border:1px solid #999;padding:2px 6px">§1.3 Modular Arithmetic</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Vince, <i>Foundation Mathematics for Computer Science</i>, 3rd ed.</td><td style="border:1px solid #999;padding:2px 6px"></td><td style="border:1px solid #999;padding:2px 6px">Ch. 8 Modular Arithmetic, §8.1, pp. 123–124</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><i>Discrete Mathematics</i>, 3rd ed. (PHI Learning, 2022)</td><td style="border:1px solid #999;padding:2px 6px">§1.7.2 Division in Z, p. 20</td><td style="border:1px solid #999;padding:2px 6px">Definition 1.33, p. 22</td></tr>
+<tr><td colspan="3" style="border:1px solid #999;background:#e8edff;padding:3px 6px"><b>Other standard texts (sections only; check your edition)</b></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Burton, <i>Elementary Number Theory</i>, 7th ed.</td><td style="border:1px solid #999;padding:2px 6px">§2.2 The Division Algorithm</td><td style="border:1px solid #999;padding:2px 6px">§4.2 Basic Properties of Congruence</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Silverman, <i>A Friendly Introduction to Number Theory</i>, 4th ed.</td><td style="border:1px solid #999;padding:2px 6px">Ch. 5 Divisibility and the Greatest Common Divisor</td><td style="border:1px solid #999;padding:2px 6px">Ch. 8 Congruences</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Rosen, <i>Discrete Mathematics and Its Applications</i>, 8th ed.</td><td style="border:1px solid #999;padding:2px 6px">§4.1 Divisibility and Modular Arithmetic</td><td style="border:1px solid #999;padding:2px 6px">§4.1</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Niven, Zuckerman &amp; Montgomery, <i>An Introduction to the Theory of Numbers</i>, 5th ed.</td><td style="border:1px solid #999;padding:2px 6px">§1.2 Divisibility</td><td style="border:1px solid #999;padding:2px 6px">§2.1 Congruences</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Gauss, <i>Disquisitiones Arithmeticae</i> (1801)</td><td style="border:1px solid #999;padding:2px 6px"></td><td style="border:1px solid #999;padding:2px 6px">Section I, Articles 1–2: the word "congruent" and the sign ≡</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Warren, <i>Hacker's Delight</i>, 2nd ed.</td><td style="border:1px solid #999;padding:2px 6px">Ch. 9 Integer Division: signed quotient and remainder rules</td><td style="border:1px solid #999;padding:2px 6px"></td></tr>
+</table>
+
+<h2>Videos and free notes</h2>
+<h3>Videos and courses</h3>
+<ul>
+<li><a href="https://www.khanacademy.org/computing/computer-science/cryptography/modarithmetic/a/the-quotient-remainder-theorem">Khan Academy: The quotient remainder theorem</a>, then <a href="https://www.khanacademy.org/computing/computer-science/cryptography/modarithmetic/a/what-is-modular-arithmetic">What is modular arithmetic?</a> and <a href="https://www.khanacademy.org/computing/computer-science/cryptography/modarithmetic/a/congruence-modulo">Congruence modulo</a>: short lessons with practice and clock pictures.</li>
+<li><a href="https://classcentral.com/course/youtube-some-important-facts-about-mod-n-167785">Michael Penn: Some Important Facts About Congruence Modulo N</a> (about 25 min): definition, examples, arithmetic rules.</li>
+<li><a href="https://www.youtube.com/results?search_query=Borcherds+Theory+of+numbers+Congruences+introduction">Richard Borcherds: Theory of Numbers: Congruences: Introduction</a> (about 25 min, YouTube search link): a lecture by a Fields medallist.</li>
+<li><a href="https://openlearninglibrary.mit.edu/courses/course-v1:OCW+6.042J+2T2019/jump_to_id/828f6e841b8e4ca5b120b61ab179cb74">MIT 6.042J (2019): Congruence mod n</a>: short lecture video with transcript.</li>
+<li>MIT 6.042J (2010): <a href="https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-fall-2010/resources/lecture-4-number-theory-i/">Lecture 4: Number Theory I</a> and <a href="https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-fall-2010/resources/lecture-5-number-theory-ii/">Lecture 5: Number Theory II</a>, full lectures that go on to encryption.</li>
+<li><a href="https://ocw.mit.edu/courses/18-200-principles-of-discrete-applied-mathematics-spring-2024/resources/18200-lecture-10-version-3_mp4/">MIT 18.200 (2024), Lecture 10: Modular Arithmetic</a>.</li>
+<li><a href="https://cs.uwaterloo.ca/~cbruni/Math135Resources/CCCWeek7dtt.php">University of Waterloo Math 135 (Carmen Bruni): congruence lecture videos</a>, with captions.</li>
+</ul>
+<h3>Notes, wikis and docs</h3>
+<ul>
+<li><a href="https://brilliant.org/wiki/division-algorithm/">Brilliant: Division Algorithm</a> and <a href="https://brilliant.org/wiki/modular-arithmetic/">Modular Arithmetic</a>: short pages with problems.</li>
+<li><a href="https://artofproblemsolving.com/wiki/index.php/Modular_arithmetic/Introduction">AoPS Wiki: Modular arithmetic, Introduction</a>, then <a href="https://artofproblemsolving.com/wiki/index.php/Modular_arithmetic/Intermediate">Intermediate</a>: contest-style tricks.</li>
+<li><a href="https://crypto.stanford.edu/pbc/notes/numbertheory/arith.html">Ben Lynn's number theory notes (Stanford): Modular Arithmetic</a>: compact, aimed at cryptography.</li>
+<li>Wikipedia: <a href="https://en.wikipedia.org/wiki/Euclidean_division">Euclidean division</a>, <a href="https://en.wikipedia.org/wiki/Modular_arithmetic">Modular arithmetic</a>, and <a href="https://en.wikipedia.org/wiki/Modulo">Modulo</a> (a table of how each language handles signs).</li>
+<li><a href="https://doc.rust-lang.org/std/primitive.i32.html#method.rem_euclid">Rust docs: i32::rem_euclid and div_euclid</a>.</li>
+<li><a href="https://docs.python.org/3/reference/expressions.html#binary-arithmetic-operations">Python docs: the // and % operators</a>.</li>
+</ul>
+<p>Next in the series: <a href="wrap-around.html">Modular wrap-around</a>. Then residue systems, gcd and the Euclidean algorithm, and the ring ℤ/nℤ.</p>
+</body></html>
