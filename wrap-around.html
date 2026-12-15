@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Learn modular arithmetic with clocks, encrypted sums, ring buffers, overflow, and 14 worked exercises.">
+<meta name="description" content="Learn modular arithmetic with clocks, encrypted sums, ring buffers, overflow, and 19 worked exercises.">
 <meta charset="utf-8"><title>Modular wrap-around</title>
 <style>
 body{max-width:1100px;margin:0 auto;padding:24px 20px 48px;font:15px/1.45 Arial,Helvetica,sans-serif;color:#111;background:#fff}
@@ -19,15 +19,23 @@ nav{margin-bottom:2rem} h1{font:700 clamp(30px,5vw,46px)/1.1 Georgia}
 h2,h3{scroll-margin-top:16px} h2{color:#492088} h3{font-size:20px}
 table{display:block;overflow-x:auto;font-size:16px;line-height:1.5;margin:16px 0}
 td{min-width:6em}td:only-child{width:100vw}
+pre{overflow:auto;padding:16px;background:#251939;color:white;border-radius:12px}summary{color:#492088;cursor:pointer;padding:8px}details{padding:6px}
 </style></head>
 <body>
-<nav><a href="index.html">← STAR Toy</a> · <a href="explorer.html#powers">Power dial</a> · <a href="explorer.html#bulletin">Encrypted bulletin</a> · <a href="#exercises">Exercises</a></nav>
+<nav><a href="index.html">← STAR Toy</a> · <a href="explorer.html#powers">Power dial</a> · <a href="explorer.html#bulletin">Encrypted bulletin</a> · <a href="#exercises">14 clock exercises</a> · <a href="#bulletin">Encrypted bulletin</a> · <a href="#bulletin-exercises">5 encryption exercises</a></nav>
 
 <h1>Modular wrap-around</h1>
 <p>Counting mod <i>n</i> runs round a circle: after <i>n</i> − 1 comes 0 again. That one idea is behind clocks, calendars, ring buffers, the Caesar cipher, compass headings and integer overflow. This lesson covers why the wrap happens, why you can wrap at any step, how to wrap without dividing, how to wrap into ranges other than 0 … <i>n</i> − 1, distances around a circle, and fixed-width integers, where wrapping is arithmetic mod 2<sup><i>w</i></sup>. Then tips, common mistakes, exercises with solutions, code, book chapters with page numbers, and videos.</p>
 <p>Builds on: Division algorithm and congruence mod n (remainders, congruence, and % for negative numbers in each language).</p>
 <p><a href="explorer.html#powers">Open the explorer</a> to try the clock, distance, overflow, exponentiation and encrypted bulletin. The bulletin multiplies encrypted pairs modulo <i>p</i>. The decoded sum wraps modulo the order <i>q</i>.</p>
 <p><a href="explorer.html#bulletin">Try the encrypted bulletin</a>. Keep the inputs 2, 5 and 4. Predict what happens when you switch from p = 47 to p = 23.</p>
+<h2>Before you start: two ideas this lesson uses</h2>
+<p>Try the <a href="learn.html#basics">optional math warm-up</a> if these symbols are new. Here is what you need, one example each, and where to learn more.</p>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Topic</b></td><td style="border:1px solid #999;padding:2px 6px"><b>What to know</b></td><td style="border:1px solid #999;padding:2px 6px"><b>Learning resources</b></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Division algorithm and remainders</b></td><td style="border:1px solid #999;padding:2px 6px">For <i>n</i> &gt; 0, every integer <i>a</i> is <i>a</i> = <i>q</i><i>n</i> + <i>r</i> with exactly one pair <i>q</i>, <i>r</i> such that 0 ≤ <i>r</i> &lt; <i>n</i>. (Also written <i>a</i> = <i>b</i><i>q</i> + <i>r</i>, with divisor <i>b</i>.) The quotient is the floor, <i>q</i> = ⌊<i>a</i>/<i>n</i>⌋, so for negative <i>a</i> the remainder still lands in 0 … <i>n</i> − 1:<br>−3 = 12 · (−1) + 9, so −3 mod 12 = 9 and −3 ≡ 9 (mod 12): 3 hours before midnight is 9 o'clock.<br>Careful: % in C, Java, JavaScript and Rust gives −3 % 12 = −3. Python's −3 % 12 and Rust's (−3i32).rem_euclid(12) give 9.</td><td style="border:1px solid #999;padding:2px 6px"><b>Free:</b> <a href="https://www.khanacademy.org/computing/computer-science/cryptography/modarithmetic/a/the-quotient-remainder-theorem">Khan Academy: The quotient remainder theorem</a>; <a href="https://brilliant.org/wiki/division-algorithm/">Brilliant: Division Algorithm</a>; <a href="https://en.wikipedia.org/wiki/Euclidean_division">Wikipedia: Euclidean division</a>; <a href="https://people.vcu.edu/~rhammack/BookOfProof/">Hammack, <i>Book of Proof</i></a>, Fact 1.5, §1.9, p. 30.<br><b>Books:</b> Rosen, <i>Elementary Number Theory</i>, 6th ed., Theorem 1.10 The Division Algorithm, §1.5, p. 37; Graham, Knuth &amp; Patashnik, <i>Concrete Mathematics</i>, §3.4 'mod': The Binary Operation, p. 81, with negative numbers on p. 82; Vince, <i>Foundation Mathematics for Computer Science</i>, §8.5 Negative Numbers, p. 125.</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Congruence: <i>a</i> ≡ <i>b</i> (mod <i>n</i>)</b></td><td style="border:1px solid #999;padding:2px 6px"><i>a</i> ≡ <i>b</i> (mod <i>n</i>) means <i>n</i> divides <i>a</i> − <i>b</i>, which is the same as <i>a</i> and <i>b</i> having the same remainder. Congruent numbers are interchangeable in +, − and ×, so you can swap any number for a smaller one with the same remainder:<br>14 ≡ 2 (mod 12), so 14 · 5 ≡ 2 · 5 = 10 (mod 12). Check: 70 = 12 · 5 + 10.<br>Reducing an exponent by the same modulus can fail: 2¹⁰ mod 3 = 1, but 2<sup>10 mod 3</sup> mod 3 = 2 (Part 2).</td><td style="border:1px solid #999;padding:2px 6px"><b>Free:</b> <a href="https://www.khanacademy.org/computing/computer-science/cryptography/modarithmetic/a/congruence-modulo">Khan Academy: Congruence modulo</a>, <a href="https://www.khanacademy.org/computing/computer-science/cryptography/modarithmetic/a/modular-addition-and-subtraction">Modular addition and subtraction</a> and <a href="https://www.khanacademy.org/computing/computer-science/cryptography/modarithmetic/a/modular-multiplication">Modular multiplication</a>; <a href="https://crypto.stanford.edu/pbc/notes/numbertheory/arith.html">Ben Lynn's notes (Stanford): Modular Arithmetic</a>; <a href="https://www.youtube.com/results?search_query=Michael+Penn+Some+Important+Facts+About+Congruence+Modulo+N">Michael Penn: Some Important Facts About Congruence Modulo N</a> (YouTube search link); <i>Book of Proof</i>, §5.2 Congruence of Integers, p. 131.<br><b>Books:</b> Rosen, <i>Elementary Number Theory</i>, 6th ed., §4.1 Introduction to Congruences, p. 145: Theorem 4.3 (same remainder), p. 147; Theorem 4.4 (add, subtract, multiply), p. 148; Theorem 4.6 (combine two congruences), p. 149. Lehman, Leighton &amp; Meyer, <i>Mathematics for Computer Science</i> (2012), §8.6 Modular Arithmetic, p. 223 and §8.7 Remainder Arithmetic, p. 225; <i>Concrete Mathematics</i>, §4.6 'mod': The Congruence Relation, p. 123.</td></tr>
+</table>
 <h2>Part 1. The wrap: counting round a circle</h2>
 <table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;background:#fff4b8;padding:6px 10px">
 <p><b>Theorem (the wrap).</b> Let <i>n</i> be a positive integer. As <i>x</i> counts up one at a time, <i>x</i> mod <i>n</i> counts 0, 1, 2, …, <i>n</i> − 1 and then jumps back to 0:</p>
@@ -285,7 +293,94 @@ shortest distance = min(<i>d</i>, <i>n</i> − <i>d</i>), &nbsp; signed shortest
 <tr><td style="border:1px solid #999;padding:2px 6px"><b>W14</b></td><td style="border:1px solid #999;padding:2px 6px">Tricky: what does i32 return for −(−2,147,483,648), and for the absolute value of −2,147,483,648?</td></tr>
 <tr><td style="border:1px solid #999;padding:2px 6px;color:#c81e38">Solution</td><td style="border:1px solid #999;padding:2px 6px">The true answer 2³¹ is one more than the largest i32, 2³¹ − 1. Wrapping gives 2³¹ − 2³² = −2³¹, so both return −2,147,483,648 (Rust panics with overflow checks enabled; wrapping_neg and wrapping_abs return −2,147,483,648; checked_abs returns None).</td></tr>
 </table>
-<h2>Part 8. Wrap-around in code</h2><p>These snippets assume positive moduli, lo &lt; hi and valid indices 0 ≤ i &lt; n. In Rust we widen differences to i128 before reducing. In JavaScript use safe integer inputs and sums, or use BigInt for exact larger integers.</p>
+<h2 id="bulletin">Part 8. An encrypted bulletin: hidden numbers that still add</h2>
+<p>Can you add 2, 5 and 4 without opening each encrypted row? <a href="explorer.html#bulletin">Try the encrypted bulletin</a>. Shuffle the rows, then change the nonces. Predict which numbers will change before you read on.</p>
+<p>The counter multiplies the encrypted pairs modulo <i>p</i>. The decoded total wraps modulo <i>q</i>. The example shows every input and the key for teaching. Use fictional values only.</p>
+<table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;background:#fff4b8;padding:6px 10px">
+<p><b>The scheme (toy exponential ElGamal).</b></p>
+<ul>
+<li><b>Public numbers:</b> the prime <i>p</i> = 47 and <i>g</i> = 4. The powers of 4 mod 47 repeat every <i>q</i> = 23 steps.</li>
+<li><b>Keys:</b> the secret key <i>x</i> = 3; the public key <i>h</i> = <i>g</i><sup><i>x</i></sup> mod <i>p</i> = 4³ mod 47 = 17.</li>
+<li><b>Encrypt</b> a value <i>m</i> with a distinct demonstration nonce <i>r</i>: E(<i>m</i>) = (<i>c</i>₁, <i>c</i>₂) = (<i>g</i><sup><i>r</i></sup> mod <i>p</i>, <i>g</i><sup><i>m</i></sup> · <i>h</i><sup><i>r</i></sup> mod <i>p</i>).</li>
+<li><b>Combine</b> (anyone): multiply the pairs entry by entry, mod <i>p</i>.</li>
+<li><b>Open</b> (key holder): for a pair (<i>C</i>₁, <i>C</i>₂), compute <i>s</i> = <i>C</i>₁<sup><i>x</i></sup> mod <i>p</i>, then <i>C</i>₂ · <i>s</i>⁻¹ mod <i>p</i> = <i>g</i><sup><i>T</i></sup>, and find <i>T</i> by trying <i>T</i> = 0, 1, …, <i>q</i> − 1.</li>
+</ul>
+<p style="font-size:13pt"><b>Theorem.</b> E(<i>m</i>₁) · E(<i>m</i>₂) · … opens as (<i>m</i>₁ + <i>m</i>₂ + …) mod <i>q</i>: multiplying the pairs adds the hidden values.</p>
+</td></tr></table>
+<p></p>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><i>p</i></td><td style="border:1px solid #999;padding:2px 6px">a prime; every calculation is mod p (Part 1: the numbers live on a circle of p slots)</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><i>g</i>, <i>q</i></td><td style="border:1px solid #999;padding:2px 6px">the base and its order: the first <i>q</i> &gt; 0 with <i>g</i><sup><i>q</i></sup> ≡ 1 (mod <i>p</i>). Exponents of <i>g</i> count mod <i>q</i></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><i>x</i>, <i>h</i></td><td style="border:1px solid #999;padding:2px 6px">secret key and public key, <i>h</i> = <i>g</i><sup><i>x</i></sup> mod <i>p</i></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><i>m</i>, <i>r</i></td><td style="border:1px solid #999;padding:2px 6px">a hidden value (0 ≤ <i>m</i> &lt; <i>q</i>) and its nonce, a separate number for each row, fixed here for reproducibility</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">(<i>c</i>₁, <i>c</i>₂)</td><td style="border:1px solid #999;padding:2px 6px">one encrypted row: <i>c</i>₁ carries the nonce, <i>c</i>₂ carries the value under the mask <i>h</i><sup><i>r</i></sup></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">(<i>C</i>₁, <i>C</i>₂), <i>s</i></td><td style="border:1px solid #999;padding:2px 6px">the product of all pairs, and the combined mask <i>s</i> = <i>C</i>₁<sup><i>x</i></sup> that the key holder removes</td></tr>
+</table>
+
+<h3>Why it is true</h3>
+<ul>
+<li><b>One row:</b> <i>c</i>₁ = <i>g</i><sup><i>r</i></sup> and <i>c</i>₂ = <i>g</i><sup><i>m</i></sup> · (<i>g</i><sup><i>x</i></sup>)<sup><i>r</i></sup> = <i>g</i><sup><i>m</i> + <i>x</i><i>r</i></sup>.</li>
+<li><b>Multiplying adds exponents:</b> <i>C</i>₁ = <i>g</i><sup><i>r</i>₁ + <i>r</i>₂ + <i>r</i>₃</sup> and <i>C</i>₂ = <i>g</i><sup>(<i>m</i>₁ + <i>m</i>₂ + <i>m</i>₃) + <i>x</i>(<i>r</i>₁ + <i>r</i>₂ + <i>r</i>₃)</sup>. By Part 2 you may reduce mod <i>p</i> after every multiplication.</li>
+<li><b>Opening removes all the masks at once:</b> <i>s</i> = <i>C</i>₁<sup><i>x</i></sup> = <i>g</i><sup><i>x</i>(<i>r</i>₁ + <i>r</i>₂ + <i>r</i>₃)</sup>, so <i>C</i>₂ · <i>s</i>⁻¹ = <i>g</i><sup><i>m</i>₁ + <i>m</i>₂ + <i>m</i>₃</sup>. This calculation opens no individual row.</li>
+<li><b>The inverse:</b> by Fermat's little theorem <i>s</i><sup><i>p</i>−1</sup> ≡ 1 (mod <i>p</i>), so <i>s</i>⁻¹ = <i>s</i><sup><i>p</i>−2</sup> mod <i>p</i>.</li>
+<li><b>Why the total wraps mod 23:</b> 47 = 2 · 23 + 1 and 4 = 2². Fermat gives 2⁴⁶ ≡ 1 (mod 47), so 4²³ = 2⁴⁶ ≡ 1. The order of 4 divides 23, which is prime, and 4 ≢ 1, so the order is exactly 23. The exponents of 4 therefore live on a circle of 23 slots (Part 1), and <i>g</i><sup><i>T</i></sup> tells you only <i>T</i> mod 23.</li>
+</ul>
+
+<h3>Worked example: three rows</h3>
+<p>Powers used below, all mod 47: 4² = 16, 4⁴ = 21, 4⁵ = 37, 4⁸ = 18, 4¹¹ = 24, 4¹⁴ = 32; 17² = 7, 17⁴ = 2, 17⁸ = 4, 17¹¹ = 6, 17¹⁴ = 9 (square and multiply, reducing after each step).</p>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Your records (private)</b></td><td style="border:1px solid #999;padding:2px 6px"><b>Value <i>m</i></b></td><td style="border:1px solid #999;padding:2px 6px"><b>Nonce <i>r</i></b></td><td style="border:1px solid #999;padding:2px 6px"><b>Encrypted pair (4ʳ, 4ᵐ · 17ʳ) mod 47</b></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">row 1</td><td style="border:1px solid #999;padding:2px 6px">2</td><td style="border:1px solid #999;padding:2px 6px">8</td><td style="border:1px solid #999;padding:2px 6px">(4⁸, 4² · 17⁸) = (18, 16 · 4 = 64 ≡ <b>17</b>) → <b>(18, 17)</b></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">row 2</td><td style="border:1px solid #999;padding:2px 6px">5</td><td style="border:1px solid #999;padding:2px 6px">11</td><td style="border:1px solid #999;padding:2px 6px">(4¹¹, 4⁵ · 17¹¹) = (24, 37 · 6 = 222 ≡ <b>34</b>) → <b>(24, 34)</b></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">row 3</td><td style="border:1px solid #999;padding:2px 6px">4</td><td style="border:1px solid #999;padding:2px 6px">14</td><td style="border:1px solid #999;padding:2px 6px">(4¹⁴, 4⁴ · 17¹⁴) = (32, 21 · 9 = 189 ≡ <b>1</b>) → <b>(32, 1)</b></td></tr>
+</table>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>Public bulletin: row</b></td><td style="border:1px solid #999;padding:2px 6px"><b>Row id (hash)</b></td><td style="border:1px solid #999;padding:2px 6px"><b>Encrypted value</b></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">row 2</td><td style="border:1px solid #999;padding:2px 6px">39f826c6d26f</td><td style="border:1px solid #999;padding:2px 6px">(24, 34)</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">row 3</td><td style="border:1px solid #999;padding:2px 6px">bb858e065161</td><td style="border:1px solid #999;padding:2px 6px">(32, 1)</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">row 1</td><td style="border:1px solid #999;padding:2px 6px">96e305115008</td><td style="border:1px solid #999;padding:2px 6px">(18, 17)</td></tr>
+<tr><td colspan="3" style="border:1px solid #999;background:#e8edff;padding:3px 6px"><b>Combine the rows and open the total</b></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">All pairs multiplied</td><td style="border:1px solid #999;padding:2px 6px"></td><td style="border:1px solid #999;padding:2px 6px"><i>C</i>₁ = 24 · 32 · 18: 24 · 32 = 768 ≡ 16, 16 · 18 = 288 ≡ <b>6</b><br><i>C</i>₂ = 34 · 1 · 17 = 578 ≡ <b>14</b></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Opened by the key holder</td><td style="border:1px solid #999;padding:2px 6px"></td><td style="border:1px solid #999;padding:2px 6px"><i>s</i> = 6³ = 216 ≡ 28; <i>s</i>⁻¹ = 42, since 28 · 42 = 1176 = 25 · 47 + 1<br><i>C</i>₂ · <i>s</i>⁻¹ = 14 · 42 = 588 ≡ 24 = 4¹¹, so the total is <b>11</b> = 2 + 5 + 4</td></tr>
+</table>
+<p>The first 12 hexadecimal digits of SHA-256 of “row 1”, “row 2” and “row 3” give the labels above. Anyone can reproduce the labels by trying those three strings. Shuffling illustrates order independence and provides no anonymity here.</p>
+
+<h3>The same rows when the circle is too small</h3>
+<p>The introductory lab’s numbers are <i>p</i> = 23, <i>g</i> = 4, <i>x</i> = 3, <i>h</i> = 18. There 4¹¹ = 2²² ≡ 1 (mod 23), so <i>q</i> = 11. The rows encrypt (with nonces 8, 1, 4) as (9, 3), (4, 9) and (3, 12); the product is (16, 2); <i>s</i> = 16³ ≡ 2, <i>s</i>⁻¹ = 12, and <i>C</i>₂ · <i>s</i>⁻¹ = 24 ≡ 1 = 4⁰. The total opens as <b>0</b>, because 2 + 5 + 4 = 11 ≡ 0 (mod 11). It is an overflow: choose <i>p</i> so that <i>q</i> is larger than any possible total.</p>
+
+<p><a href="#bulletin-python">See the complete Python example</a></p>
+<h3>What the bulletin shows and hides</h3>
+<ul>
+<li><b>Different pairs for equal scores.</b> Distinct nonces change the first component even when the score is the same. This example prints fixed nonces for hand calculation.</li>
+<li><b>Order does not matter:</b> multiplication mod <i>p</i> is commutative, so any shuffle gives the same (<i>C</i>₁, <i>C</i>₂).</li>
+<li><b>New nonces, same total:</b> re-encrypting changes every pair on the board, but the hidden values, and so the opened total, stay the same.</li>
+<li><b>Toy sizes only.</b> With p = 47, trying a few powers reveals the secret key. A holder of the full key can also open individual rows. The calculation above chooses to open only their product.</li>
+<li><b>Range.</b> If a score must be between 0 and 5, a device could still encode 7. The encrypted pair alone gives no proof that the score was allowed.</li>
+</ul>
+
+<h3>Tips and common mistakes</h3>
+<ul>
+<li>Multiply the pairs; never add them. Adding (18 + 24 + 32, …) means nothing.</li>
+<li>Use a fresh nonce for every row. With a repeated nonce, equal values give identical pairs, and the board shows which rows match.</li>
+<li>Keep every possible total below <i>q</i>, or it wraps (the <i>p</i> = 23 example above).</li>
+<li>Reduce mod <i>p</i> after each multiplication (Part 2), and use square-and-multiply for powers: 17¹¹ = 17⁸ · 17² · 17.</li>
+<li>The inverse comes from Fermat (<i>s</i><sup><i>p</i>−2</sup>) or by a quick search: which number times 28 is 1 more than a multiple of 47?</li>
+</ul>
+
+<h3 id="bulletin-exercises">Exercises: the bulletin</h3>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>E1</b></td><td style="border:1px solid #999;padding:2px 6px">With p = 47, g = 4 and public key h = 17, encrypt m = 1 with nonce r = 2. Then open your pair with x = 3.</td></tr>
+<tr><td colspan="2"><details><summary>Check your answer</summary><i>c</i>₁ = 4² = 16 and <i>c</i>₂ = 4¹ · 17² = 4 · 7 = 28, so the pair is (16, 28). Open: <i>s</i> = 16³ = 4096 = 87 · 47 + 7, so <i>s</i> = 7; <i>s</i>⁻¹ = 27, since 7 · 27 = 189 = 4 · 47 + 1; 28 · 27 = 756 = 16 · 47 + 4, and 4 = 4¹, so <i>m</i> = 1.</details></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>E2</b></td><td style="border:1px solid #999;padding:2px 6px">Post (16, 28) from E1 as a fourth row on the bulletin above. Combine all four rows and open the total.</td></tr>
+<tr><td colspan="2"><details><summary>Check your answer</summary><i>C</i>₁ = 6 · 16 = 96 ≡ 2 and <i>C</i>₂ = 14 · 28 = 392 = 8 · 47 + 16 ≡ 16. <i>s</i> = 2³ = 8; <i>s</i>⁻¹ = 6, since 8 · 6 = 48 ≡ 1; 16 · 6 = 96 ≡ 2. And 4¹² = 4¹¹ · 4 = 24 · 4 = 96 ≡ 2, so the total is 12 = 2 + 5 + 4 + 1.</details></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>E3</b></td><td style="border:1px solid #999;padding:2px 6px">With p = 23 (g = 4 has order 11), what does the bulletin 2, 5, 4 open as, and why? Find three primes p = 2q + 1, with q prime, that let totals up to 30 open correctly.</td></tr>
+<tr><td colspan="2"><details><summary>Check your answer</summary>2 + 5 + 4 = 11 ≡ 0 (mod 11), so it opens as 0. You need q &gt; 30 with q and 2q + 1 both prime: q = 41 (p = 83), q = 53 (p = 107), q = 83 (p = 167). In each, 4 = 2² has order exactly q, because 4<sup>q</sup> = 2<sup>p−1</sup> ≡ 1 and q is prime. The explorer's p = 467 (q = 233) works too.</details></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>E4</b></td><td style="border:1px solid #999;padding:2px 6px">Two rows both hold 5 and, by mistake, share the nonce r = 11. What does the board reveal?</td></tr>
+<tr><td colspan="2"><details><summary>Check your answer</summary>Both pairs are (4¹¹, 4⁵ · 17¹¹) = (24, 34). Identical pairs tell everyone that the two rows hold the same value, without any key. With different nonces the pairs would differ.</details></td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px"><b>E5</b></td><td style="border:1px solid #999;padding:2px 6px">Tricky: anyone can multiply a posted pair (<i>c</i>₁, <i>c</i>₂) by (1, 4). What does the new pair hide, and why does that matter?</td></tr>
+<tr><td colspan="2"><details><summary>Check your answer</summary>(<i>c</i>₁, 4<i>c</i>₂) = (<i>g</i><sup><i>r</i></sup>, <i>g</i><sup><i>m</i> + 1</sup> · <i>h</i><sup><i>r</i></sup>), an encryption of (<i>m</i> + 1) mod <i>q</i> with the same nonce. Anyone can change a hidden value without knowing it. An authenticated record, for example one protected by a verified digital signature, can help detect that change.</details></td></tr>
+</table>
+<h2>Part 9. Wrap-around in code</h2><p>These snippets assume positive moduli, lo &lt; hi and valid indices 0 ≤ i &lt; n. In Rust we widen differences to i128 before reducing. In JavaScript use safe integer inputs and sums, or use BigInt for exact larger integers.</p>
 <p><b>Rust</b></p>
 <table style="border-collapse:collapse;width:100%"><tr><td style="border:1px solid #999;background:#1E1E1E;color:#D4D4D4;padding:6px 10px 6px 18px;font-family:'JetBrains Mono',Menlo,monospace;font-size:10pt">
 <p style="margin:0;line-height:1.25;white-space:pre-wrap"><span style="color:#56B6C2">fn</span> <span style="color:#61AFEF">wrap</span>(x: <span style="color:#E5C07B">i64</span>, n: <span style="color:#E5C07B">i64</span>) -&gt; <span style="color:#E5C07B">i64</span> { x.<span style="color:#61AFEF">rem_euclid</span>(n) }                          <span style="color:#8B949E">// 0 ..= n-1</span></p>
@@ -343,6 +438,29 @@ const slot = r &lt; 0 ? r + n : (r || 0); // also turns -0 into 0</p>
 <p style="margin:0;line-height:1.25;white-space:pre-wrap"><span style="color:#E5C07B">Math</span>.<span style="color:#61AFEF">imul</span>(a, b);                        <span style="color:#8B949E">// 32-bit multiply, wrapped</span></p>
 </td></tr></table>
 <p></p>
+<h3 id="bulletin-python">Reproduce the bulletin in Python</h3>
+<p>Use Python 3.11 or newer. Expect the shuffled pairs (24, 34), (32, 1), (18, 17) and then the total 11.</p>
+<pre><code>p, g, x = 47, 4, 3                       # toy numbers only
+q = 23                                   # the order of 4 mod 47
+h = pow(g, x, p)                         # public key: 17
+records = {1: 2, 2: 5, 3: 4}             # row -&gt; value (private)
+nonces = {1: 8, 2: 11, 3: 14}            # use fresh random nonces in practice
+
+def encrypt(m, r):
+    return pow(g, r, p), pow(g, m, p) * pow(h, r, p) % p
+
+bulletin = {row: encrypt(m, nonces[row]) for row, m in records.items()}
+for row in (2, 3, 1):                    # the public board, shuffled
+    print(&quot;row&quot;, row, bulletin[row])     # row 2 (24, 34) ...
+
+C1 = C2 = 1
+for c1, c2 in bulletin.values():         # anyone can do this
+    C1, C2 = C1 * c1 % p, C2 * c2 % p    # (6, 14)
+
+s = pow(C1, x, p)                        # key holder computes 28
+gT = C2 * pow(s, -1, p) % p              # 24 = 4**11 mod 47
+total = next(t for t in range(q) if pow(g, t, p) == gT)
+print(total)                             # 11</code></pre>
 <h2>Books, chapters and pages</h2>
 <p>Page numbers vary by edition. Use the chapter and section titles to find the relevant discussion.</p>
 <table style="border-collapse:collapse;width:100%">
@@ -358,6 +476,8 @@ const slot = r &lt; 0 ? r + n : (r || 0); // also turns -0 into 0</p>
 <tr><td style="border:1px solid #999;padding:2px 6px">Hoffstein, Pipher &amp; Silverman, <i>An Introduction to Mathematical Cryptography</i>, 2nd ed.</td><td style="border:1px solid #999;padding:2px 6px">§1.1 Simple Substitution Ciphers, Caesar's shift that wraps round the alphabet; §1.3 Modular Arithmetic, "clock arithmetic"</td><td style="border:1px solid #999;padding:2px 6px">the shift cipher and clock arithmetic</td></tr>
 <tr><td style="border:1px solid #999;padding:2px 6px">Lehman, Leighton &amp; Meyer, <i>Mathematics for Computer Science</i> (2012 edition)</td><td style="border:1px solid #999;padding:2px 6px">§8.6 Modular Arithmetic, p. 223; §8.7 Remainder Arithmetic, p. 225</td><td style="border:1px solid #999;padding:2px 6px">wrapping after every step (Part 2)</td></tr>
 <tr><td style="border:1px solid #999;padding:2px 6px">Vince, <i>Foundation Mathematics for Computer Science</i>, 3rd ed.</td><td style="border:1px solid #999;padding:2px 6px">Ch. 8 Modular Arithmetic, the 12-hour clock, p. 123; §8.5 Negative Numbers, p. 125; §8.7 Applications of Modular Arithmetic, p. 133</td><td style="border:1px solid #999;padding:2px 6px">a gentle visual introduction</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Hoffstein, Pipher &amp; Silverman, <i>An Introduction to Mathematical Cryptography</i>, 2nd ed.</td><td style="border:1px solid #999;padding:2px 6px">§2.2 The Discrete Logarithm Problem; §2.3 Diffie–Hellman Key Exchange; §2.4 The Elgamal Public Key Cryptosystem</td><td style="border:1px solid #999;padding:2px 6px">the ElGamal scheme behind the bulletin (Part 8), and why the key is hard to find at real sizes</td></tr>
+<tr><td style="border:1px solid #999;padding:2px 6px">Rosen, <i>Elementary Number Theory and Its Applications</i>, 6th ed.</td><td style="border:1px solid #999;padding:2px 6px">§6.1 Wilson's Theorem and Fermat's Little Theorem, p. 217; §9.1 The Order of an Integer and Primitive Roots, p. 347; §10.2 The ElGamal Cryptosystem, p. 402</td><td style="border:1px solid #999;padding:2px 6px">inverses by Fermat, the order q of g, and ElGamal (Part 8)</td></tr>
 <tr><td colspan="3" style="border:1px solid #999;background:#e8edff;padding:3px 6px"><b>Other standard texts (sections only; check your edition)</b></td></tr>
 <tr><td style="border:1px solid #999;padding:2px 6px">Knuth, <i>The Art of Computer Programming</i>, Vol. 1, 3rd ed.</td><td style="border:1px solid #999;padding:2px 6px">§2.2.2 Sequential Allocation</td><td style="border:1px solid #999;padding:2px 6px">queues stored in a circle of memory</td></tr>
 <tr><td style="border:1px solid #999;padding:2px 6px">Warren, <i>Hacker's Delight</i>, 2nd ed.</td><td style="border:1px solid #999;padding:2px 6px">Ch. 2 Basics: Overflow Detection</td><td style="border:1px solid #999;padding:2px 6px">bit tricks for detecting signed and unsigned overflow</td></tr>
@@ -374,6 +494,8 @@ const slot = r &lt; 0 ? r + n : (r || 0); // also turns -0 into 0</p>
 </ul>
 <h3>Notes, wikis and docs</h3>
 <ul>
+<li>For Part 8: <a href="https://masiarek.github.io/star-toy/he.html">STAR Toy: Add two scores in secret</a> (the same scheme with p = 23); Wikipedia: <a href="https://en.wikipedia.org/wiki/ElGamal_encryption">ElGamal encryption</a>, <a href="https://en.wikipedia.org/wiki/Homomorphic_encryption">Homomorphic encryption</a>, <a href="https://en.wikipedia.org/wiki/Fermat%27s_little_theorem">Fermat's little theorem</a>, <a href="https://en.wikipedia.org/wiki/Safe_and_Sophie_Germain_primes">Safe and Sophie Germain primes</a> (primes p = 2q + 1, as in E3).</li>
+
 <li>Wikipedia: <a href="https://en.wikipedia.org/wiki/Modular_arithmetic">Modular arithmetic</a>, <a href="https://en.wikipedia.org/wiki/Integer_overflow">Integer overflow</a>, <a href="https://en.wikipedia.org/wiki/Circular_buffer">Circular buffer</a>, <a href="https://en.wikipedia.org/wiki/Serial_number_arithmetic">Serial number arithmetic</a>, <a href="https://en.wikipedia.org/wiki/Caesar_cipher">Caesar cipher</a>, <a href="https://en.wikipedia.org/wiki/Year_2038_problem">Year 2038 problem</a>, <a href="https://en.wikipedia.org/wiki/GPS_week_number_rollover">GPS week number rollover</a>.</li>
 <li><a href="https://www.rfc-editor.org/rfc/rfc1982">RFC 1982: Serial Number Arithmetic</a>: the rule for comparing counters that wrap.</li>
 <li><a href="https://brilliant.org/wiki/modular-arithmetic/">Brilliant: Modular Arithmetic</a>: short page with problems.</li>
