@@ -22,7 +22,7 @@ TIEBREAKS = ("finalist-head-to-head", "runoff-score-total")
 
 TOP_REQUIRED = ("version", "id", "title", "p", "q", "g", "candidates", "mode", "rule_check", "tie_policy",
                 "trustee_count", "trustees", "ballots")
-TOP_OPTIONAL = ("expect", "lesson", "form")
+TOP_OPTIONAL = ("expect", "lesson", "form", "proofs")
 TRUSTEE_KEYS = ("id", "x", "expected_h")
 BALLOT_REQUIRED = ("label", "scores", "nonces", "decision")
 BALLOT_OPTIONAL = ("replacement_of", "cheat")
@@ -84,6 +84,7 @@ class Fixture:
     lesson: str | None
     form: str
     warnings: list
+    proofs: bool = False
 
     @property
     def slots(self) -> list[str]:
@@ -188,6 +189,8 @@ def validate(doc: dict, source: str = "<fixture>") -> Fixture:
     form = doc.get("form", "tutorial")
     if form not in FORMS:
         bad("form", "'tutorial' or 'electionguard'", form)
+    if "proofs" in doc and not isinstance(doc["proofs"], bool):
+        bad("proofs", "true or false", doc["proofs"])
     if "lesson" in doc and not isinstance(doc["lesson"], str):
         bad("lesson", "a string", type(doc["lesson"]).__name__)
     stop()
@@ -360,4 +363,5 @@ def validate(doc: dict, source: str = "<fixture>") -> Fixture:
     return Fixture(source=source, version=1, id=doc["id"], title=title, p=p, q=q, g=g, candidates=list(cands),
                    mode=doc["mode"], rule_check=doc["rule_check"], tie_policy=doc["tie_policy"],
                    trustee_count=doc["trustee_count"], trustees=trustees, ballots=attempts, expect=expect,
-                   lesson=doc.get("lesson"), form=form, warnings=warnings)
+                   lesson=doc.get("lesson"), form=form, warnings=warnings,
+                   proofs=doc.get("proofs", False))

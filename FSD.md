@@ -305,6 +305,7 @@ Validate the entire file before producing a ballot or replacing prior outputs.
 | `expect` | Required for a test fixture. May be omitted for exploration. Each present field is an assertion. Absent fields impose no assertion. |
 | Optional `lesson` | String explaining the prediction. Private output only. |
 | Optional `form` | `tutorial` (the default when absent) or `electionguard` (R-EG-01). New in Revision 3. |
+| Optional `proofs` | Boolean, false when absent. `true` adds range proofs to every attempt ([R-PRF-01](#proofs)). |
 
 Use integer types only for numbers, excluding booleans.
 Reject unknown keys, unsupported versions, duplicate fields, wrong lengths, unknown references, malformed actions and invalid ranges.
@@ -589,6 +590,32 @@ A receipt view shows only the short code.
 A challenge view also shows published claims and verification.
 A private coercer lesson explains that a challenge proves nothing about a later cast, and that observation of voting or access to toy secrets defeats privacy.
 
+<a id="proofs"></a>
+
+#### R-PRF-01 → AT13
+
+With `proofs = true` every device proves, for every attempt, that each locked value is allowed, without revealing it.
+The proof is the range proof of ElectionGuard 2.1 §3.3.7 (Verification 6), written for both forms: a = g<sup>r</sup>, b = base<sup>m</sup>·h<sup>r</sup>, where base is g, or h in the ElectionGuard form.
+Each score slot proves m ∈ {0, …, 5} and each comparison slot m ∈ {0, 1}.
+In pairwise mode each candidate pair also proves that the product of its two directions locks 0 or 1, using the summed nonce: the contest limit of eq. 62 with L = 1.
+For each candidate value j the device commits (a<sub>j</sub>, b<sub>j</sub>) = (g<sup>u<sub>j</sub></sup>, h<sup>u<sub>j</sub></sup>·base<sup>(m−j)·c<sub>j</sub></sup>), choosing c<sub>j</sub> first for every j ≠ m.
+The challenge c is the SHA-256 of the canonical array `["star-toy/range-proof/v1", manifest_hash, seq, subject, R, a, b, a0, b0, …, aR, bR]`, read as a number mod q.
+The subject is the slot name, or `X>Y+Y>X` for a pair.
+The real branch takes c<sub>m</sub> = c − Σ<sub>j≠m</sub> c<sub>j</sub>, and every v<sub>j</sub> = u<sub>j</sub> − c<sub>j</sub>·r mod q.
+A verifier recomputes a<sub>j</sub> = g<sup>v<sub>j</sub></sup>·a<sup>c<sub>j</sub></sup> and b<sub>j</sub> = h<sup>v<sub>j</sub></sup>·(b/base<sup>j</sup>)<sup>c<sub>j</sub></sup>, hashes them, and requires c<sub>0</sub> + … + c<sub>R</sub> ≡ c with every c<sub>j</sub> and v<sub>j</sub> below q.
+Derive u<sub>j</sub> and the simulated c<sub>j</sub> from the slot nonce with SHA-256, so runs replay exactly (L-02).
+A device whose value lies outside the range has no real branch: it simulates every branch, and its challenges add up to c only by a 1-in-q accident.
+The box checks every proof before it accepts a cast and refuses a failing ballot in public, naming the proof and the two numbers that differ.
+With `rule_check = true` the privileged check still runs on ballots whose proofs verify.
+Proofs replace L-05.
+L-15 remains, because a comparison of 0 or 1 that contradicts the scores passes every range proof (S11c).
+In a toy group a cheater forges a proof after about q tries (L-01).
+
+- **TC-U17** (range-proof page): in the toy-eg group, Enc(1, 20) = (9104, 17792) with u = 17, 88, c<sub>0</sub> = 30 and c = 77 gives the commitments (53680, 55199), (14837, 16862) and the proof (c<sub>0</sub>, c<sub>1</sub>, v<sub>0</sub>, v<sub>1</sub>) = (30, 47, 52, 37).
+- **TC-U18**: knowing c = 40 in advance, v = 5 "proves" that (9104, 17792) encrypts 0, with the commitment (57029, 51259).
+  The contest total of Enc(1, 20) and Enc(0, 33) is (52225, 17463) = Enc(1, 53).
+- **TC-U19**: with q = 127, a forger who varies c<sub>0</sub> and c<sub>1</sub> finds a proof that Enc(2, 7) locks 0 or 1 within 20q tries, and both verifiers accept it.
+
 <a id="s7"></a>
 
 ## 7 Reporting and replay
@@ -658,9 +685,11 @@ Hash means lowercase hexadecimal SHA-256.
 
 - **manifest** contains exactly `version`, `id`, `title`, `p`, `q`, `g`, `candidates`, `mode`, `rule_check`, `tie_policy`, `trustee_count`, `trustees` as ordered [id, h<sub>i</sub>] rows, `joint_h` and `slots`.
   Derive slots from the contest. `manifest_hash` hashes that object.
+  With `proofs = true` the manifest adds `"proofs":true`.
 - **ballots** contains every attempt in sequence.
   Each object has `seq`, `pairs` as ordered [a, b] rows, `hash`, `code` and terminal `state`.
   Only CHALLENGED adds `reveal` with `values` and `nonces` arrays.
+  With proofs on, every attempt adds `proofs` with `slots`, one `{"c":[…],"v":[…]}` object of R + 1 numbers per slot, and `pairs`, one per candidate pair in pairwise mode (empty in scores mode).
   Never include intent comparisons, private labels, cheat flags, seeds, cast nonces or private exponents.
 - **hash** covers the canonical array `["star-toy/ballot/v1", manifest_hash, seq, pairs]`. **code** groups the first 16 hexadecimal digits in uppercase groups of four separated by hyphens.
   Use the full digest for matching.
@@ -696,7 +725,8 @@ Use PASS, FAIL, FINDING, NOT_VERIFIED or NOT_APPLICABLE.
 | A06 Opening policy | Independently reconstruct the required sequence and targets as the count proceeds. Fail on extra, duplicate or missing openings and any individual pairwise-mode opening. |
 | A07 Arithmetic | Check contribution count and membership, recompute D and Y, verify bounded decode and ranges. Impossible tallies fail. Report trustee correctness NOT_VERIFIED. |
 | A08 Recount | Independently recompute finalist selection, preference totals, tie path, outcome and opening counts. Compare every result field. |
-| A09 Coverage | Always list missing proofs of ballot validity, trustee correctness, authentic board completeness, eligibility, voter intent, privacy and coercion resistance. |
+| A09 Coverage | Always list missing proofs of ballot validity, trustee correctness, authentic board completeness, eligibility, voter intent, privacy and coercion resistance. With proofs on, list comparison consistency instead of ballot validity in pairwise mode, and neither in scores mode. |
+| A10 Validity | With proofs on, run after A03: verify every range and pair proof of every attempt. A counted attempt with a failing proof is FAIL. A rejected attempt with a failing proof is PASS; with valid proofs it is NOT_VERIFIED under `rule_check`, otherwise FAIL. A failing proof on a challenged or abandoned attempt is a FINDING. |
 
 Any FAIL gives INCONSISTENT and exit 3.
 Otherwise give CONSISTENT_WITH_FINDINGS or CONSISTENT and exit 0.
@@ -746,6 +776,9 @@ S2 is a new frozen reference preserving the original plaintext answers.
 | S9 · Cutoff | ABC rows 532, 532, 502 | [15, 6, 6]. B beats C 2–1 for second. A beats B 3–0. Opened [3, 4, 0]. |
 | S2-EG · ElectionGuard form | S2 votes with `form = "electionguard"`, toy-eg group, guardians G1–G3 with x = 5, 9, 4, nonces 20–46 | Same result as S2, opened [3, 2, 0]. The election key is 16191. The checkpoints are below. |
 | S10 · Boundary | AB rows 50, 05. Separately ABC row 333. Separately no attempts. | First case UNRESOLVED_TIE after 1–1. Second UNSUPPORTED_TIE before runoff. Third NO_BALLOTS. |
+| S11a · Proved ballots | S2 with `proofs = true` | Same result as S2. Every proof verifies. Coverage lists comparison consistency instead of ballot validity. |
+| S11b · Impossible count, proved | S6a with `proofs = true` | The box refuses v3 in public: the range proof for A>C fails. Totals [3, 1, 4], C wins 1–0 as in S6b, and anyone can confirm the reason. |
+| S11c · Plausible error, proved | S6c with `proofs = true` | Every proof verifies and B still wins 2–1: a wrong comparison of 1 passes the range proofs (L-15). With `rule_check = true` the privileged check rejects v1, which the audit reports as NOT_VERIFIED. |
 
 ### S2 numerical checkpoints
 
@@ -805,6 +838,7 @@ Negative test files are separate from the ordinary passing set.
 | AT10 | Verify every applicable L-ID at point of use, in logs and in final coverage. Test public schema by field path and data origin. A number equal to a secret may occur legitimately. Check no secret fields, private notes or labels leak. |
 | AT11 | Repeat twice and compare bytes. Compare `S2.public.json` exactly and the S2-EG checkpoints and receipts. TC-U09 SHA-256 of `abc` equals `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`. Wrong winner assertion exits 1. |
 | AT12 | Audit with no fixture. Separately alter a ciphertext, remove a counted row, change a product, omit a contribution, change winner, insert forbidden field or remove disclosure. Each exits 3. A coherent but unproved record must retain NOT_VERIFIED. Private replay flags fixture mismatch. |
+| AT13 | TC-U17–19 and S11a–c. Honest proofs verify for every score and nonce of toy-23, in both forms. A score or counter outside its range is refused in public. Changing a response, swapping proofs between ballots or slots, or dropping a proof or the manifest flag each exits 3. Without `proofs` the S2 record stays byte-exact. |
 
 **Build in this order.** M0 is the warm-up and plaintext oracle.
 M1 covers inputs, arithmetic and trustees (AT01–03).
@@ -814,7 +848,7 @@ M4 completes independent audit and cross-language replay (AT12).
 M5 (optional) adds the 2-of-3 threshold (TC-U15) and derived nonces (TC-U16) from your pages.
 M6 (optional) adds the proofs from your pages.
 Schnorr key proofs would block TC-U14.
-Range proofs would replace the privileged `rule_check`.
+Range proofs are done (R-PRF-01, AT13): they replace the privileged `rule_check` for allowed values, but not for comparison consistency.
 Decryption proofs would turn the NOT_VERIFIED trustee correctness in A07 into PASS.
 Require the relevant reporting and deterministic checks AT10–11 from the first milestone onward.
 Errors are structured and never cause a traceback or panic for invalid user data.
@@ -825,7 +859,7 @@ A Rust port uses stable edition 2024, no unsafe, tested TOML, JSON and SHA-256 c
 A later generator can emit explicit fixtures for review before execution.
 Retain the frozen files for baseline tests.
 Defer time targets until a machine, output level and benchmark corpus are defined.
-Later lessons may cover verifiable decryption, ballot validity and comparison consistency proofs, threshold keys and sampling.
+Later lessons may cover verifiable decryption, comparison consistency proofs, threshold keys and sampling.
 A proof that each counter is a bit alone does not establish consistency with the scores.
 
 <a id="s11"></a>
@@ -904,7 +938,7 @@ Earlier versions are in the git history (links at the end of this page).
 | [Challenged ballots (Benaloh challenge)](https://docs.google.com/document/d/1obNAO-V8ts91aBdaMJla4QTaGFYPtxIbq0SHQgqIfiA/edit) | R-CHL-01, S5, S7, S8 | Core |
 | [ElectionGuard - challenged ballots and decryption with nonces](https://docs.google.com/document/d/1L3mUpuPE66hhVPpO4zn9C7HAsW-c-2A0hllJ0ol02w8/edit) | Challenge check β·(K<sup>ξ</sup>)<sup>−1</sup> = K<sup>σ</sup> | Core; the toy reveals every nonce, ElectionGuard the ballot nonce (L-02, L-16) |
 | [ElectionGuard - hash function H and domain separation](https://docs.google.com/document/d/1NirnTbfoH8eqdLlpFMyy1RJjw1zH0sArJCR4OotaqfI/edit) | Manifest hash, ballot hash, receipt code | Shortcut L-16: plain SHA-256 of canonical JSON |
-| [ElectionGuard - proofs of ballot correctness (range proofs)](https://docs.google.com/document/d/1AaP_z30yrKlKBhoewbt8gZCwxKjH26qo7Yq51QJiO7c/edit) | Would replace the privileged `rule_check` | Later (M6); L-05 until then |
+| [ElectionGuard - proofs of ballot correctness (range proofs)](https://docs.google.com/document/d/1AaP_z30yrKlKBhoewbt8gZCwxKjH26qo7Yq51QJiO7c/edit) | R-PRF-01 with `proofs = true`: replaces the privileged `rule_check` for allowed values (S11a–c) | Done in M6; TC-U17–19 use its numbers |
 | [ElectionGuard - signed hashed ElGamal and contest data](https://docs.google.com/document/d/1bdaHjo6FeeEbetbvMTzW8KnpnKC0dXCwtEEGg-diPv4/edit) | Encrypted ballot nonce, contest data | Out of scope (L-16) |
 | [ElectionGuard - pre-encrypted ballots and short codes](https://docs.google.com/document/d/1m2uhRhZeywzSKztPKHdUnDVOJ67ngJ-pmYXeXRZEPGM/edit) | — | Out of scope |
 

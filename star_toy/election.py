@@ -10,6 +10,7 @@ from itertools import combinations
 
 from .arith import decode, inverse, lock, product
 from .fixture import Fixture, slot_names
+from .proofs import ballot_problem, prove_ballot
 from .record import BALLOT_DOMAIN, ballot_hash, canonical, receipt_code, sha256_hex
 from .trace import Trace
 
@@ -89,6 +90,7 @@ class Attempt:
         self.seq, self.spec, self.state = seq, spec, "NEW"
         self.intended = self.encoded = self.pairs = self.digest = self.code = None
         self.reveal = self.challenge_result = self.rejection = self.warning = None
+        self.proofs = None
 
     def _move(self, action, allowed, new):
         if self.state not in allowed:
@@ -388,6 +390,8 @@ def manifest_of(fx: Fixture, public_keys, h) -> dict:
                 "trustees": [[tid, hi] for tid, hi in public_keys], "joint_h": h, "slots": fx.slots}
     if fx.form == "electionguard":
         manifest["form"] = "electionguard"
+    if fx.proofs:
+        manifest["proofs"] = True
     return manifest
 
 
@@ -433,6 +437,15 @@ def run_election(fx: Fixture, absent=()) -> Run:
     else:
         tr.say("lesson", "Tutorial form: a = g^r, b = g^m · h^r. Decoding counts powers of g.", level=2)
     tr.say("lesson", f"Each attempt has {len(slots)} slots: {', '.join(slots)}.", level=2)
+    if fx.proofs:
+        what = "every score is 0 to 5"
+        if mode == "pairwise":
+            what += ", every comparison is 0 or 1, and the two comparisons of each pair add up to at most 1"
+        tr.say("lesson", f"Proofs on: each device proves that {what}, without revealing any value "
+                         "(range proofs, ElectionGuard 2.1 §3.3.7-3.3.8). The box checks them before it accepts a cast.",
+               level=1)
+        tr.say("lesson", f"With q = {q} a cheating device could forge a proof by trying about {q} hashes (L-01). "
+                         "In a real group the chance per try is about 2^-256.", level=2)
     tr.shortcut("L-12", "contest setup")
     tr.say("lesson", f"Capacity: 5M < q allows at most {(q - 1) // 5} counted ballots. Nonce budget: "
                      f"{len(fx.ballots)} attempts × {len(slots)} slots = {len(fx.ballots) * len(slots)} "
@@ -496,6 +509,26 @@ def run_election(fx: Fixture, absent=()) -> Run:
         if len(pairs) > 1 and all(pairs[k + 1][0] == pairs[k][0] * g % p for k in range(len(pairs) - 1)):
             tr.say("lesson", "Look: each a is the previous a times g, so anyone can see these nonces are "
                              "consecutive (L-02).", level=3)
+        if fx.proofs:
+            a.proofs, notes = prove_ballot(manifest_hash, a.seq, cands, slots, pairs, a.encoded, spec.nonces,
+                                           p, q, g, h, base)
+            tr.secret(who, "Proof randomness u_j and the simulated challenges c_j are derived from each slot's "
+                           "nonce (L-02), so the run replays exactly.", level=3)
+            for subject, R, m, proof, c in notes:
+                if 0 <= m <= R:
+                    others = ("the other branch is simulated with a challenge" if R == 1
+                              else f"the other {R} branches are simulated with challenges")
+                    tr.secret(who, f"{subject}: real branch {m}; {others} chosen before the hash.", level=3)
+                else:
+                    every = "both branches are" if R == 1 else f"all {R + 1} branches are"
+                    tr.secret(who, f"FAULT: {subject} = {m} is outside 0..{R}. No branch is real, so {every} "
+                                   f"simulated and the challenges cannot add up to the hash.", level=1)
+                total = sum(proof["c"]) % q
+                tr.say(who, f"{subject} proof: c = {proof['c']}, v = {proof['v']}. The c_j add up to {total} mod q; "
+                            f"the hash of the commitments gives {c}.", level=3)
+            n_pair = len(a.proofs["pairs"])
+            tr.say(who, f"publishes {len(a.proofs['slots'])} range proofs"
+                        + (f" and {n_pair} pair proofs" if n_pair else "") + ".", level=2)
         seen_b = {}
         for k, (_, bk) in enumerate(pairs):
             if bk in seen_b:
@@ -514,10 +547,20 @@ def run_election(fx: Fixture, absent=()) -> Run:
         tr.say("box", f"attempt {a.seq}: receipt {code}. The lock is frozen before the decision is read.", level=1)
 
         if spec.decision == "cast":
-            if first["cast"]:
+            if fx.proofs:
+                problem = ballot_problem(manifest_hash, a.seq, cands, slots, pairs, a.proofs, p, q, g, h, base)
+                if problem:
+                    a.cast(False, problem)
+                    tr.say("box", f"attempt {a.seq}: cast refused, LOCKED → REJECTED: {problem}. "
+                                  "Anyone can repeat this check from the public record.", level=1)
+                else:
+                    tr.say("box", f"attempt {a.seq}: every proof verifies.", level=2)
+            elif first["cast"]:
                 tr.shortcut("L-05", "cast")
                 first["cast"] = False
-            if fx.rule_check:
+            if a.state == "REJECTED":  # refused publicly above
+                pass
+            elif fx.rule_check:
                 problem = semantic_problem(a.encoded, cands, mode)
                 rebuilt = [list(lock(m, r, p, g, h, base)[:2]) for m, r in zip(a.encoded, spec.nonces)]
                 if problem is None and rebuilt != pairs:
@@ -529,7 +572,9 @@ def run_election(fx: Fixture, absent=()) -> Run:
                               + (" (by the privileged check; the reason is not public)." if problem else "."), level=1)
             else:
                 a.cast(True)
-                tr.say("box", f"attempt {a.seq}: cast, LOCKED → CAST. Nobody checked the values (rule check off).", level=1)
+                tr.say("box", f"attempt {a.seq}: cast, LOCKED → CAST. "
+                              + ("Proofs checked; rule check off." if fx.proofs
+                                 else "Nobody checked the values (rule check off)."), level=1)
         elif spec.decision == "challenge":
             if first["challenge"]:
                 tr.shortcut("L-09", "challenge")
@@ -603,6 +648,8 @@ def run_election(fx: Fixture, absent=()) -> Run:
     ballots = []
     for a in box.attempts:
         entry = {"seq": a.seq, "pairs": a.pairs, "hash": a.digest, "code": a.code, "state": a.state}
+        if fx.proofs:
+            entry["proofs"] = a.proofs
         if a.state == "CHALLENGED":
             entry["reveal"] = a.reveal
         ballots.append(entry)

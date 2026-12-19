@@ -41,8 +41,9 @@ SHORTCUTS = {
         when="Cast",
         told="Semantic checking is absent or uses privileged plaintext. Neither produces a public validity proof.",
         normal="A zero-knowledge range proof shows each value is allowed without revealing it.",
-        toy="No check (rule_check = false) or a privileged plaintext check (rule_check = true).",
-        reason="Proofs are a later lesson.",
+        toy="No check (rule_check = false) or a privileged plaintext check (rule_check = true). "
+            "Set proofs = true for public range proofs instead.",
+        reason="Proofs are optional: compare S6b (privileged check) with S11b (proofs).",
         consequence="No public evidence that a cast ballot holds allowed values.",
         check="A09"),
     "L-06": dict(
@@ -136,10 +137,12 @@ SHORTCUTS = {
 }
 
 
-def public_limitations(mode: str, form: str) -> list[dict]:
+def public_limitations(mode: str, form: str, proofs: bool = False) -> list[dict]:
     """The shortcuts a reader of the public record must know about, with their consequences."""
     ids = ["L-01", "L-02", "L-03", "L-04", "L-05", "L-06", "L-07", "L-08", "L-09",
            "L-10", "L-11", "L-12", "L-13", "L-14" if mode == "scores" else "L-15"]
+    if proofs:
+        ids.remove("L-05")  # range proofs replace it
     if form == "electionguard":
         ids.append("L-16")
     out = []
