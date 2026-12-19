@@ -165,6 +165,17 @@ Start at the top; each takes a few minutes.
 | [STAR Voting Education & Test-Case Library](https://github.com/masiarek/star-voting-library) | Real elections as test cases you can count yourself |
 | [BetterVoting documentation](https://docs.bettervoting.com/) | How the BetterVoting platform works, for organisers and developers |
 
+### Research on STAR voting
+
+There is not much research on STAR voting yet.
+Several of these authors work with STAR Voting's advocacy group, so the work is not fully independent.
+
+| Link | What you get |
+|---|---|
+| [STAR Voting, equality of voice, and voter satisfaction](https://link.springer.com/article/10.1007/s10602-022-09389-3) (Wolk, Quinn and Ogren, *Constitutional Political Economy*, 2023) | The main peer-reviewed paper: STAR's properties, and simulations comparing how well it picks good winners and how much it rewards tactical voting |
+| [Ranked Choice Voting and the Center Squeeze in the Alaska 2022 Special Election](https://arxiv.org/abs/2303.00108) (arXiv preprint) | The ranked ballots of one real election, used to estimate how it might have gone under approval voting and STAR |
+| [Candidate Incentive Distributions](https://arxiv.org/abs/2306.07147) (Ogren, arXiv preprint) | Which voters each method makes candidates court: under STAR, winning over opponents pays as much as pleasing the base |
+
 ### Counting votes in secret
 
 | Link | What you get |
@@ -177,6 +188,7 @@ Start at the top; each takes a few minutes.
 | [End-to-end auditable voting](https://en.wikipedia.org/wiki/End-to-end_auditable_voting) | Elections that voters and observers can check for themselves |
 | [What is ElectionGuard?](https://electionguard.vote/) | A real system built on the same idea, with its [specification](https://electionguard.vote/spec/) |
 | [Helios Voting](https://vote.heliosvoting.org/) | An open-source online voting system that counts encrypted ballots |
+| [STAR-Vote](https://www.usenix.org/jets/issues/0101/bell) (Bell, Benaloh, Stark, Wallach and others, 2013) | A voting-machine design for Travis County, Texas, with encrypted ballots that voters can check. Only the name is shared: it is not about STAR voting |
 
 ## Where next
 
