@@ -67,6 +67,11 @@ In [S6b](scenarios/S6b.toml) a check that can read the private values rejects th
 An outsider can see the rejection. What evidence would let them verify the reason without seeing the vote?
 The toy supplies no public proof of that rule check.
 
+Set `proofs = true` to remove this shortcut.
+Each device then proves that every score is 0 to 5 and every comparison is 0 or 1, without revealing them ([R-PRF-01](FSD.md#proofs)).
+In [S11b](scenarios/S11b.toml) the box refuses the ballot of S6a in public, and anyone can repeat the check.
+In [S11c](scenarios/S11c.toml) a flipped comparison is still 0 or 1, so every proof passes: that gap is [L-15](#l-15).
+
 <a id="l-06"></a>
 
 ### L-06 · Correct calculation, uncertain inputs

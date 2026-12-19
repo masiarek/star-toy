@@ -5,7 +5,7 @@ elementary arithmetic (arith.py) and nothing else: aggregation and the STAR rule
 re-implemented here. Each check says what it compared and how far the check reaches.
 """
 from .arith import decode, group_problems, in_group, inverse, is_int, lock, product
-from .record import ballot_hash, canonical, receipt_code, sha256_hex
+from .record import ballot_hash, canonical, proof_challenge, receipt_code, sha256_hex
 from .shortcuts import public_limitations
 
 TOP = {"manifest", "manifest_hash", "ballots", "aggregates", "openings", "result"}
@@ -77,8 +77,10 @@ def _structure(rec, au):
     man = rec["manifest"]
     if not need(isinstance(man, dict), "manifest is not an object"):
         return problems
-    allowed = MANIFEST | ({"form"} if man.get("form") == "electionguard" else set())
+    allowed = (MANIFEST | ({"form"} if man.get("form") == "electionguard" else set())
+               | ({"proofs"} if "proofs" in man else set()))
     need(set(man) == allowed, f"manifest fields must be exactly {sorted(allowed)}, found {sorted(man)}")
+    need(man.get("proofs", True) is True, "manifest.proofs must be true when present")
     if not MANIFEST <= set(man):
         return problems
     p, q, g = man["p"], man["q"], man["g"]
@@ -110,6 +112,21 @@ def _structure(rec, au):
     if problems:
         return problems
     n_slots = len(man["slots"])
+    with_proofs = man.get("proofs") is True
+    n = len(cands)
+    n_pairs = n * (n - 1) // 2 if man["mode"] == "pairwise" else 0
+
+    def proof_ok(pf, R):
+        return (isinstance(pf, dict) and set(pf) == {"c", "v"}
+                and all(isinstance(pf[k], list) and len(pf[k]) == R + 1
+                        and all(is_int(x) and 0 <= x < q for x in pf[k]) for k in ("c", "v")))
+
+    def proofs_ok(pfs):
+        return (isinstance(pfs, dict) and set(pfs) == {"slots", "pairs"}
+                and isinstance(pfs["slots"], list) and len(pfs["slots"]) == n_slots
+                and all(proof_ok(pf, 5 if k < n else 1) for k, pf in enumerate(pfs["slots"]))
+                and isinstance(pfs["pairs"], list) and len(pfs["pairs"]) == n_pairs
+                and all(proof_ok(pf, 1) for pf in pfs["pairs"]))
 
     def pair_ok(pair, first_may_be_one):
         return (isinstance(pair, list) and len(pair) == 2 and in_group(pair[0], p, q) and in_group(pair[1], p, q)
@@ -121,8 +138,12 @@ def _structure(rec, au):
             where = f"ballots[{i}]"
             if not need(isinstance(b, dict), f"{where} is not an object"):
                 continue
-            extra = set(b) - BALLOT - {"reveal"}
-            need(not extra and BALLOT <= set(b), f"{where} fields must be {sorted(BALLOT)} (+ reveal)")
+            fields = BALLOT | ({"proofs"} if with_proofs else set())
+            extra = set(b) - fields - {"reveal"}
+            need(not extra and fields <= set(b), f"{where} fields must be {sorted(fields)} (+ reveal)")
+            if with_proofs and "proofs" in b:
+                need(proofs_ok(b["proofs"]), f"{where}.proofs must hold one proof per slot ({n_slots}) and per "
+                                             f"candidate pair ({n_pairs}), each R + 1 challenges and responses below q")
             need(b.get("seq") == i + 1, f"{where}.seq must be {i + 1} (no gaps or duplicates)")
             need(b.get("state") in STATES, f"{where}.state must be one of {sorted(STATES)}")
             pairs = b.get("pairs")
@@ -262,17 +283,21 @@ def audit_record(rec) -> dict:
         au.add("A01", "structure", "record", "PASS",
                "Fields, shapes, group parameters, group elements and the joint key are well formed.")
     if problems or private_fail:
-        for cid, scope in (("A02", "binding"), ("A03", "disposition"), ("A04", "challenge"), ("A05", "addition"),
-                           ("A06", "opening-policy"), ("A07", "arithmetic"), ("A08", "recount")):
-            au.add(cid, scope, "record", "NOT_APPLICABLE", "Skipped because the structure check failed.")
-        _coverage(au)
         man = rec.get("manifest", {}) if isinstance(rec, dict) else {}
-        return _finish(au, rec, man if isinstance(man, dict) else {})
+        man = man if isinstance(man, dict) else {}
+        skipped = [("A02", "binding"), ("A03", "disposition"), ("A04", "challenge"), ("A05", "addition"),
+                   ("A06", "opening-policy"), ("A07", "arithmetic"), ("A08", "recount")]
+        if man.get("proofs") is True:
+            skipped.insert(2, ("A10", "validity"))
+        for cid, scope in skipped:
+            au.add(cid, scope, "record", "NOT_APPLICABLE", "Skipped because the structure check failed.")
+        _coverage(au, man)
+        return _finish(au, rec, man)
     try:
         _checks(rec, au)
     except (TypeError, KeyError, AttributeError, ValueError, IndexError) as e:
         au.add("A01", "structure", "record", "FAIL", f"malformed record ({type(e).__name__}: {e})")
-    _coverage(au)
+    _coverage(au, rec["manifest"])
     return _finish(au, rec, rec["manifest"])
 
 
@@ -313,6 +338,10 @@ def _checks(rec, au):
            f"Counted set rebuilt from the final states: {by_state}.", rec["result"]["counted"], M)
     au.add("A03", "disposition", "capacity", "PASS" if 5 * M < q else "FAIL",
            "5M must stay below q so that no honest total wraps around.", f"5M < {q}", 5 * M)
+
+    # A10 validity: the range proofs of every attempt ------------------------------------------
+    if man.get("proofs") is True:
+        _validity(rec, au, base)
 
     # A04 challenges -----------------------------------------------------------------------
     for b in rec["ballots"]:
@@ -429,9 +458,78 @@ def _checks(rec, au):
                "Recomputed from the published openings with the auditor's own STAR rules.", want, got)
 
 
-def _coverage(au):
+def _proof_problem(man, manifest_hash, seq, subject, R, pair, proof, base):
+    """Verification 6 of ElectionGuard 2.1, written here independently of the device's code.
+
+    For each branch j recompute a_j = g^v_j · a^c_j and b_j = h^v_j · (b / base^j)^c_j, hash them,
+    and require c_0 + ... + c_R = c mod q.
+    """
+    p, q, g, h = man["p"], man["q"], man["g"], man["joint_h"]
+    a, b = pair
+    commitments = []
+    for j, (c, v) in enumerate(zip(proof["c"], proof["v"])):
+        shifted = b * inverse(pow(base, j, p), p) % p
+        commitments.append([pow(g, v, p) * pow(a, c, p) % p, pow(h, v, p) * pow(shifted, c, p) % p])
+    c = proof_challenge(manifest_hash, seq, subject, R, pair, commitments, q)
+    total = sum(proof["c"]) % q
+    if total != c:
+        return f"its challenges add up to {total}, but the hash of its commitments gives c = {c}"
+    return None
+
+
+def _validity(rec, au, base):
+    """A10: every attempt's range proofs and pair proofs, judged by the attempt's final state."""
+    man = rec["manifest"]
+    p, cands, slots = man["p"], man["candidates"], man["slots"]
+    n = len(cands)
+    for b in rec["ballots"]:
+        rows = [(name, 5 if k < n else 1, b["pairs"][k], b["proofs"]["slots"][k]) for k, name in enumerate(slots)]
+        if man["mode"] == "pairwise":
+            t = 0
+            for i in range(n):
+                for j in range(i + 1, n):
+                    x, y = cands[i], cands[j]
+                    u, w = b["pairs"][slots.index(x + ">" + y)], b["pairs"][slots.index(y + ">" + x)]
+                    rows.append((x + ">" + y + "+" + y + ">" + x, 1, [u[0] * w[0] % p, u[1] * w[1] % p],
+                                 b["proofs"]["pairs"][t]))
+                    t += 1
+        problem = None
+        for subject, R, pair, proof in rows:
+            why = _proof_problem(man, rec["manifest_hash"], b["seq"], subject, R, pair, proof, base)
+            if why:
+                problem = f"the {'pair' if '+' in subject else 'range'} proof for {subject} fails: {why}"
+                break
+        what = f"ballot {b['seq']} proofs"
+        state = b["state"]
+        if problem is None:
+            if state == "REJECTED" and man["rule_check"]:
+                status, text = "NOT_VERIFIED", ("Every proof verifies, so the privileged rule check rejected it "
+                                                "for a reason the public cannot see (L-15).")
+            elif state == "REJECTED":
+                status, text = "FAIL", "Every proof verifies and no rule check ran, so nothing justifies the rejection."
+            else:
+                status, text = "PASS", "Every range proof and pair proof verifies: each value is allowed."
+        elif state == "COUNTED":
+            status, text = "FAIL", f"A counted ballot must prove its values are allowed, but {problem}."
+        elif state == "REJECTED":
+            status, text = "PASS", f"The box was right to refuse it: {problem}."
+        else:
+            status, text = "FINDING", f"This device published an invalid proof: {problem}."
+        au.add("A10", "validity", what, status, text)
+
+
+def _coverage(au, man):
+    proofs = man.get("proofs") is True
+    if not proofs:
+        validity = [("ballot validity",
+                     "No range proofs: nothing public shows a counted ballot holds allowed values (L-05, L-15).")]
+    elif man.get("mode") == "pairwise":
+        validity = [("comparison consistency",
+                     "Range proofs show each value is allowed, but nothing proves the comparisons match the scores (L-15).")]
+    else:
+        validity = []
     for subject, why in (
-            ("ballot validity", "No range proofs: nothing public shows a counted ballot holds allowed values (L-05, L-15)."),
+            *validity,
             ("trustee correctness", "No decryption proofs (L-06)."),
             ("board completeness", "Nobody can prove the board holds every cast ballot (L-08)."),
             ("eligibility", "No voter registration or signatures (L-08)."),
@@ -449,7 +547,8 @@ def _finish(au, rec, man) -> dict:
     if isinstance(rec, dict) and isinstance(rec.get("result"), dict):
         outcome = rec["result"].get("outcome")
     return {"checks": au.checks, "overall": overall, "outcome": outcome,
-            "limitations": public_limitations(man.get("mode", "pairwise"), man.get("form", "tutorial"))}
+            "limitations": public_limitations(man.get("mode", "pairwise"), man.get("form", "tutorial"),
+                                              man.get("proofs") is True)}
 
 
 def exit_code(audit: dict) -> int:

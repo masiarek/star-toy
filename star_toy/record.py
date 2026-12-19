@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 BALLOT_DOMAIN = "star-toy/ballot/v1"
+PROOF_DOMAIN = "star-toy/range-proof/v1"
 MAX_PUBLIC_BYTES = 32 * 1024 * 1024
 
 
@@ -51,6 +52,18 @@ def sha256_hex(text: str) -> str:
 def ballot_hash(manifest_hash: str, seq: int, pairs) -> str:
     """Commit to a locked ballot: SHA-256 of ["star-toy/ballot/v1", manifest_hash, seq, pairs]."""
     return sha256_hex(canonical([BALLOT_DOMAIN, manifest_hash, seq, pairs]))
+
+
+def proof_challenge(manifest_hash: str, seq: int, subject: str, R: int, pair, commitments, q: int) -> int:
+    """The Fiat-Shamir challenge c of a range proof (ElectionGuard 2.1 eq. 59, with the toy's own hash).
+
+    SHA-256 of the canonical array ["star-toy/range-proof/v1", manifest_hash, seq, subject, R, a, b,
+    a_0, b_0, ..., a_R, b_R], read as a number, mod q. The subject (a slot name such as "A>C", or
+    "A>C+C>A" for a pair) binds the proof to its place, as the option index does in ElectionGuard.
+    """
+    flat = [int(x) for ab in commitments for x in ab]
+    digest = sha256_hex(canonical([PROOF_DOMAIN, manifest_hash, seq, subject, R, int(pair[0]), int(pair[1]), *flat]))
+    return int(digest, 16) % q
 
 
 def receipt_code(digest: str) -> str:

@@ -72,12 +72,14 @@ Exit codes: 0 expectations met, 1 expectation mismatch, 2 invalid input or an op
 | S5, S7 | Challenges: honest, a swap the voter must spot, a lie anyone can spot; the observer's view |
 | S6a–c | Device faults: an impossible count, a privileged check, a plausible flip that changes the winner |
 | S9, S10a–c | Cutoff tie, true tie, three-way tie, no ballots |
+| S11a–c | S2, S6a and S6c with range proofs: every proof verifies; the impossible count is refused in public; the plausible flip still passes |
 
 ## Fixture format
 
-One TOML file is one election (see `scenarios/S2.toml`). Unknown fields are rejected, and the whole file is checked before anything is encrypted. On top of Revision 2 there is one optional field:
+One TOML file is one election (see `scenarios/S2.toml`). Unknown fields are rejected, and the whole file is checked before anything is encrypted. On top of Revision 2 there are two optional fields:
 
 - `form = "electionguard"` locks with (α, β) = (g^ξ, K^(σ+ξ)), the form on your ElectionGuard pages. The default is `"tutorial"`: (g^r, g^m·h^r).
+- `proofs = true` makes every device publish range proofs: each score 0 to 5, each comparison 0 or 1, and at most one direction per pair. The box refuses a ballot whose proof fails, and the auditor re-checks every proof (A10). Code: `star_toy/proofs.py` (device and box) and `_proof_problem` in `star_toy/audit.py` (written separately).
 
 Device faults go in `cheat`: `swap:A:C`, `swap-and-lie:A:C`, `score:A:50` or `counter:A>C:50`.
 

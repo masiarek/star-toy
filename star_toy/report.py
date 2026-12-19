@@ -13,14 +13,17 @@ def public_text(record: dict, audit: dict) -> str:
     form = "ElectionGuard form: a = g^r, b = h^(m+r)" if eg else "tutorial form: a = g^r, b = g^m · h^r"
     L.append(f"  group p = {man['p']}, q = {man['q']}, g = {man['g']} ({form})")
     L.append(f"  candidates {' '.join(cands)}, mode {man['mode']}, rule check {'on' if man['rule_check'] else 'off'}, "
-             f"tie policy {man['tie_policy']}")
+             f"{'range proofs on, ' if man.get('proofs') else ''}tie policy {man['tie_policy']}")
     L.append("  trustees " + ", ".join(f"{tid} h = {hi}" for tid, hi in man["trustees"]) + f"; joint key h = {man['joint_h']}")
     L.append(f"  slots {', '.join(man['slots'])}")
     L.append(f"  manifest hash {record['manifest_hash']}")
     L.append("")
     L.append("Bulletin board (receipt view: what a voter can look up)")
+    refused = {c["subject"]: c["explanation"] for c in audit["checks"]
+               if c["id"] == "A10" and c["subject"].endswith(" proofs")}
     for b in record["ballots"]:
-        L.append(f"  seq {b['seq']:>3}  {b['code']}  {b['state']}")
+        why = refused.get(f"ballot {b['seq']} proofs") if b["state"] == "REJECTED" else None
+        L.append(f"  seq {b['seq']:>3}  {b['code']}  {b['state']}" + (f"  ({why})" if why else ""))
     reveals = [b for b in record["ballots"] if "reveal" in b]
     if reveals:
         L.append("")
