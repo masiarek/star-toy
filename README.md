@@ -175,6 +175,7 @@ Several of these authors work with STAR Voting's advocacy group, so the work is 
 | [STAR Voting, equality of voice, and voter satisfaction](https://link.springer.com/article/10.1007/s10602-022-09389-3) (Wolk, Quinn and Ogren, *Constitutional Political Economy*, 2023) | The main peer-reviewed paper: STAR's properties, and simulations comparing how well it picks good winners and how much it rewards tactical voting |
 | [Ranked Choice Voting and the Center Squeeze in the Alaska 2022 Special Election](https://arxiv.org/abs/2303.00108) (arXiv preprint) | The ranked ballots of one real election, used to estimate how it might have gone under approval voting and STAR |
 | [Candidate Incentive Distributions](https://arxiv.org/abs/2306.07147) (Ogren, arXiv preprint) | Which voters each method makes candidates court: under STAR, winning over opponents pays as much as pleasing the base |
+| [Sets of Half-Average Nulls Generate Risk-Limiting Audits: SHANGRLA](https://arxiv.org/abs/1911.10035) (Stark, 2020) | One way to check many kinds of election result by sampling paper ballots, with STAR among the methods it covers. Independent of STAR's advocates |
 
 ### Counting votes in secret
 
